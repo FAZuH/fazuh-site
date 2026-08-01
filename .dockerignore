@@ -1,0 +1,13 @@
+.git/
+target/
+docs/
+.github/
+logs/
+data/
+.env
+.env.bak
+.env-example
+scripts/
+dev.sh
+docker-compose.yml
+node_modules/

@@ -9,7 +9,7 @@ RUN apt-get update && \
 
 # Install Tailwind CSS standalone binary
 RUN curl -fsSL --retry 3 --retry-delay 2 \
-    https://github.com/tailwindlabs/tailwindcss/releases/latest/download/tailwindcss-linux-x64 \
+    https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.3/tailwindcss-linux-x64 \
     -o /usr/local/bin/tailwindcss && \
     chmod +x /usr/local/bin/tailwindcss
 
@@ -24,19 +24,32 @@ RUN rustup target add wasm32-unknown-unknown && \
 
 WORKDIR /app
 
-# Cache build dependencies
-COPY Cargo.toml Cargo.lock ./
+# Cache build dependencies with a throwaway dx build. A plain `cargo build`
+# would produce artifacts dx can't reuse (dx bakes RUSTC_WORKSPACE_WRAPPER and
+# target/profile flags into fingerprints), so we mirror the real build exactly.
+COPY Cargo.toml ./
+COPY assets/ ./assets/
+COPY input.css ./
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
     --mount=type=cache,target=/usr/local/cargo/git,sharing=locked \
     mkdir -p src/bin && \
-    echo "fn main() {}" > src/main.rs && \
-    echo "fn main() {}" > src/bin/fetch_stats.rs && \
-    cargo build --release 2>/dev/null || true && \
+    printf '%s\n' \
+      'use dioxus::prelude::*;' \
+      '' \
+      'fn App() -> Element {' \
+      '    rsx! { div { "dummy" } }' \
+      '}' \
+      '' \
+      'fn main() {' \
+      '    dioxus::launch(App);' \
+      '}' \
+      > src/main.rs && \
+    printf '%s\n' 'fn main() {}' > src/bin/fetch_stats.rs && \
+    tailwindcss -i input.css -o assets/tailwind.css && \
+    dx build --release 2>/dev/null || true && \
     rm -rf src
 
 COPY src/ ./src/
-COPY assets/ ./assets/
-COPY input.css ./
 
 # Build app
 RUN --mount=type=cache,target=/usr/local/cargo/registry,sharing=locked \
