@@ -1,37 +1,37 @@
 # Commit & Changelog Conventions
 
-## `[pub]` marker
+## `changelog:` body key
 
-Only commits tagged with `[pub]` (or `[public]`) appear in the changelog. The
-marker can be anywhere in the commit subject or body. It is stripped from the
-final changelog entry automatically.
+Only commits with a `changelog:` line in the body appear in the release notes.
+The value becomes the changelog entry text.
 
 ```
-feat: Add batch processing [pub]
-docs: Fix typo in readme [public]
+feat: Add batch processing
+
+changelog: Added batch processing for large datasets
 ```
 
-Commits without `[pub]` are **silently excluded** from the changelog. Use this
-for things like refactors, CI changes, dev tooling, or any internal-only work.
+Commits without `changelog:` are **silently excluded** from the changelog.
+Use this for refactors, CI changes, dev tooling, or any internal-only work.
 
-### When to use `[pub]` — two audiences
+### When to use `changelog:` — two audiences
 
 The definition of "user-facing" depends on your project's audience:
 
-- **Developers (library / crate)** — your users are other developers. Mark
-  commits with `[pub]` when they affect the public API, add new features,
-  improve performance, or fix bugs. Skip internal refactors, test additions,
-  CI changes, or dev documentation.
+- **Developers (library / crate)** — your users are other developers. Add
+  `changelog:` when the change affects the public API, adds new features,
+  improves performance, or fixes bugs. Skip internal refactors, test
+  additions, CI changes, or dev documentation.
 
 - **App consumers (binary)** — your users are end users of the application.
-  Mark commits with `[pub]` for UI changes, new features, performance
-  improvements, bug fixes, or user-facing documentation. Skip refactors,
-  developer tooling, internal docs, CI, or test-only changes.
+  Add `changelog:` for UI changes, new features, performance improvements,
+  bug fixes, or user-facing documentation. Skip refactors, developer
+  tooling, internal docs, CI, or test-only changes.
 
-| Audience    | `[pub]` (include)                           | No marker (exclude)               |
-|-------------|---------------------------------------------|-----------------------------------|
-| Developer   | API changes, new features, perf, bug fixes  | Refactors, CI, dev docs, tests    |
-| App user    | UI changes, new features, perf, bug fixes   | Refactors, CI, dev tooling, tests |
+| Audience    | `changelog:` (include)                      | No key (exclude)                   |
+|-------------|---------------------------------------------|------------------------------------|
+| Developer   | API changes, new features, perf, bug fixes  | Refactors, CI, dev docs, tests     |
+| App user    | UI changes, new features, perf, bug fixes   | Refactors, CI, dev tooling, tests  |
 
 ## Commit message format
 
@@ -44,19 +44,20 @@ Follow [Conventional Commits](https://www.conventionalcommits.org/):
 - **type** — `feat`, `fix`, `perf`, `docs`, `refactor`, `test`, `ci`, `chore`,
   `style`, `build`, `revert`
 - **scope** — optional; reflects the area of the codebase being changed
-- **subject** — capitalize the first letter ONLY when the commit is tagged
-  `[pub]` AND there is no `changelog:` body override (the subject appears
-  verbatim in the changelog for end users). Otherwise — non-`[pub]` commits
-  or commits with a `changelog:` override — use lowercase.
+- **subject** — not used in the changelog; kept short and technical
 
 ```
-feat(config): Add support for YAML config files [pub]
-fix(parser): Handle null values gracefully [pub]
+feat(config): Add support for YAML config files
+
+changelog: Added YAML config file support
+fix(parser): Handle null values gracefully
+
+changelog: Fixed null pointer crash in parser
 ```
 
 ### Bump control
 
-Bump type is controlled by the commit subject, independent of `[pub]`:
+Bump type is controlled by the commit subject, independent of `changelog:`:
 
 | Subject                  | Bump    |
 |--------------------------|---------|
@@ -75,7 +76,7 @@ Additional fields in the commit body modify how entries appear in the
 changelog:
 
 ```
-feat(api): add user search endpoint [pub]
+feat(api): add user search endpoint
 
 scope: Users
 changelog: New `/api/users/search` endpoint with pagination
@@ -83,8 +84,7 @@ changelog: New `/api/users/search` endpoint with pagination
 
 - **`scope:`** — overrides the changelog section/group for this entry.
   Defaults to the commit type label (e.g., "New Features", "Bug Fixes").
-- **`changelog:`** — replaces the commit subject in the changelog with a
-  custom message. Useful when the subject is too terse or technical.
+- **`changelog:`** — the changelog entry text. Required for inclusion.
 
 ## PR-level overrides
 
