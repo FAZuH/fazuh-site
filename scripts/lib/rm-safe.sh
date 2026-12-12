@@ -82,7 +82,7 @@ assert_repo_root() {
     if [[ -f "$root/.git" ]]; then
         marker="$(head -c 7 "$root/.git" 2>/dev/null || true)"
     fi
-    if [[ ! -f "$root/Cargo.toml" || ( ! -d "$root/.git" && "$marker" != "gitdir:" ) ]]; then
+    if [[ ! -f "$root/public/index.html" || ( ! -d "$root/.git" && "$marker" != "gitdir:" ) ]]; then
         _rm_die "rm guard: $root is not the repo root; refusing destructive op"
     fi
 }

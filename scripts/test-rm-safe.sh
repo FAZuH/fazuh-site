@@ -72,7 +72,8 @@ expect 0 "repo root check on repo"  assert_repo_root "$REPO_ROOT"
 # Worktree roots: a linked worktree has .git as a FILE (gitdir: pointer), not
 # a directory. A real worktree marker must pass; a bare .git file must not.
 TMP="$(mktemp -d)"
-touch "$TMP/Cargo.toml"
+mkdir "$TMP/public"
+touch "$TMP/public/index.html"
 printf 'gitdir: /some/real/gitdir\n' > "$TMP/.git"
 expect 0 "repo root check on fake worktree" assert_repo_root "$TMP"
 printf 'not a git marker\n' > "$TMP/.git"
