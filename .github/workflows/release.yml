@@ -18,15 +18,20 @@ jobs:
     name: Release
     uses: ./.github/workflows/_release.yml
     with:
-      binary-name: ${{ github.event.repository.name }}
-      platforms: linux
-      build-binaries: false
-      run-build: true
+      release-name: ${{ github.event.repository.name }}
     secrets: inherit
+
+  build-image:
+    name: Build Docker Image
+    needs: [release]
+    if: ${{ needs.release.outputs.tag != '' }}
+    uses: ./.github/workflows/build.yml
+    with:
+      release: true
 
   push-image:
     name: Push Docker Image
-    needs: [release]
+    needs: [release, build-image]
     if: ${{ needs.release.outputs.tag != '' }}
     runs-on: ubuntu-latest
     steps:
@@ -55,6 +60,6 @@ jobs:
           TAG=${{ needs.release.outputs.tag }}
           IMAGE=ghcr.io/${{ steps.repo.outputs.owner }}/${{ github.event.repository.name }}
           docker tag site:build $IMAGE:latest
-          docker tag site:build $IMAGE:${TAG}
+          docker tag site:build $IMAGE:$TAG
           docker push $IMAGE:latest
-          docker push $IMAGE:${TAG}
+          docker push $IMAGE:$TAG

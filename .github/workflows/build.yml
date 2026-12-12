@@ -3,92 +3,21 @@ name: Build
 on:
   workflow_call:
     inputs:
-      cargo-build-args:
-        description: 'Arguments to pass to cargo build'
-        required: false
-        type: string
-        default: ''
-      upload-binary:
-        description: 'Whether to upload the binary artifact'
-        required: false
-        type: boolean
-        default: false
       release:
-        description: 'Whether this is a release build (affects artifact path)'
-        required: false
-        type: boolean
-        default: false
-      require-patched-cargo:
-        description: 'Fail if patched Cargo.toml artifact is not found'
+        description: 'Save and upload the Docker image artifact for publishing'
         required: false
         type: boolean
         default: false
 
 jobs:
   build:
-    name: Build
+    name: Lint and Build
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: wasm32-unknown-unknown
-      - uses: Swatinem/rust-cache@v2
-        with:
-          shared-key: "ci"
-      - name: Cargo check
-        run: cargo check --all-features
-      - name: Clippy
-        run: cargo clippy --all-features --all-targets --no-deps -- -D warnings
-      - name: Install tailwindcss
-        run: |
-          curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.3/tailwindcss-linux-x64
-          chmod +x tailwindcss-linux-x64
-          sudo mv tailwindcss-linux-x64 /usr/local/bin/tailwindcss
-      - name: Build Tailwind CSS
-        run: tailwindcss -i input.css -o assets/tailwind.css
-      - name: Install Dioxus CLI
-        run: |
-          curl -sLO https://github.com/DioxusLabs/dioxus/releases/download/v0.7.10/dx-x86_64-unknown-linux-gnu.tar.gz
-          curl -sL https://github.com/DioxusLabs/dioxus/releases/download/v0.7.10/dx-x86_64-unknown-linux-gnu.sha256 | grep 'dx-x86_64-unknown-linux-gnu.tar.gz$' | sha256sum -c -
-          tar -xzf dx-x86_64-unknown-linux-gnu.tar.gz
-          sudo mv dx /usr/local/bin/dx
-      - name: DX Build
-        env:
-          DIOXUS_PUBLIC_DIR: public
-        run: dx build --release --debug-symbols=false
 
-  build-docker:
-    name: Build Docker Image
-    if: inputs.release
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Restore patched manifests
-        uses: actions/cache/restore@v4
-        with:
-          key: release-manifests-${{ github.run_id }}-${{ github.run_attempt }}
-          path: |
-            Cargo.toml
-            Cargo.lock
-            crates/**/Cargo.toml
-          fail-on-cache-miss: false
-        continue-on-error: true
-
-      - name: Capture package version
-        run: |
-          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)
-          echo "PKG_VERSION=${version:-0.0.0}" >> "$GITHUB_ENV"
-
-      - name: Normalize manifest for build cache
-        run: |
-          sed -i '0,/^version = ".*"/s/^version = ".*"/version = "0.0.0"/' Cargo.toml
-          awk -v crate="${{ github.event.repository.name }}" '$0=="name = \"" crate "\""{f=1} f&&/^version = /{sub(/version = ".*"/, "version = \"0.0.0\""); f=0} {print}' Cargo.lock > Cargo.lock.tmp && mv Cargo.lock.tmp Cargo.lock
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+      - name: Lint
+        run: ./dev.sh lint
 
       - name: Build Docker Image
         uses: docker/build-push-action@v6
@@ -101,15 +30,28 @@ jobs:
           push: false
           load: true
           tags: site:build
-          build-args: |
-            PKG_VERSION=${{ env.PKG_VERSION }}
           cache-from: type=gha
           cache-to: type=gha,mode=max,compression=zstd,compression-level=3
 
+      - name: Check nginx config
+        run: docker run --rm site:build nginx -t
+
+      - name: Smoke-test the served site
+        run: |
+          docker run -d --name site-smoke -p 8080:8080 site:build
+          for i in $(seq 1 15); do
+            if curl -fsS http://localhost:8080/ -o /tmp/index.html; then break; fi
+            sleep 1
+          done
+          grep -q 'FAZuH' /tmp/index.html
+          docker rm -f site-smoke
+
       - name: Save Docker Image
+        if: inputs.release
         run: docker save site:build -o /tmp/docker-image.tar
 
       - name: Upload Docker Image Artifact
+        if: inputs.release
         uses: actions/upload-artifact@v4
         with:
           name: docker-image
