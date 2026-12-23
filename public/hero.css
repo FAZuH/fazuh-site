@@ -170,38 +170,7 @@
   aspect-ratio: .93;
 }
 
-.hero-world button::after {
-  content: attr(aria-label);
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  background: #101125;
-  border-radius: 6px;
-  color: var(--ink);
-  padding: 6px 12px;
-  font: 500 .8125rem/1.4 var(--mono);
-  white-space: nowrap;
-  opacity: 0;
-  transition: opacity .14s;
-  pointer-events: none;
-}
-
-.hero-world .hero-cat::after, .hero-world .hero-wish::after {
-  top: 50%;
-  bottom: auto;
-  transform: translateY(-50%);
-}
-
-.hero-world .hero-cat::after { right: calc(100% + 8px); left: auto; }
-.hero-world .hero-wish::after { left: calc(100% + 8px); }
-
-@media (hover: hover) {
-  .hero-world button:hover::after { opacity: 1; }
-}
 .hero-world button:focus-visible { outline: 3px solid var(--ink); box-shadow: 0 0 0 7px var(--bg); }
-.hero-world button:focus-visible::after { opacity: 1; }
-.hero-world button:active::after { opacity: 1; background: #48213d; }
 
 @media (width < 1100px) {
   .hero-intro { width: min(450px, 48vw); }

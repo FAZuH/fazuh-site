@@ -2,7 +2,7 @@ from math import cos, pi, sin, sqrt
 from pathlib import Path
 from random import Random
 
-from PIL import Image, ImageColor, ImageDraw
+from PIL import Image, ImageColor, ImageDraw, ImageFilter
 
 OUT = Path(__file__).resolve().parents[2] / "public/art/agents"
 W, H = 528, 220
@@ -541,39 +541,152 @@ def pressure():
     plant(330, 140)
 
 
-def post(x, y):
-    box(x + 7, y - 24, 12, 30, "#83435a", ink)
-    box(x + 9, y - 24, 3, 23, "#d17457")
-    box(x + 11, y - 25, 21, 14, "#b83249", ink)
-    box(x + 13, y - 23, 16, 3, "#fe7950")
-    dot(x + 12, y - 24, 3, gold, ink)
-    box(x - 3, y, 60, 55, "#592544", ink, 9)
-    box(x - 4, y - 2, 57, 54, "#c43948", ink, 9)
-    box(x - 2, y - 1, 54, 49, "#e84443", "#ac2d43", 7)
-    box(x, y + 1, 49, 5, "#ff8550", radius=3)
-    box(x + 5, y, 36, 2, "#ffc667")
-    box(x + 44, y + 5, 6, 39, "#a62c44", radius=2)
-    box(x + 40, y + 7, 4, 38, "#c93642")
-    box(x + 52, y + 10, 3, 28, copper)
-    box(x - 6, y + 11, 57, 13, "#a02a43", ink, 3)
-    box(x - 5, y + 12, 55, 2, "#ff9458")
-    box(x - 2, y + 15, 49, 7, shadow, ink, 2)
-    box(x - 2, y + 16, 48, 2, ink)
-    box(x + 3, y + 23, 39, 1, "#f35849")
-    for i in [2, 9, 16]:
-        box(x + i, y + 28, 5, 4, "#762640", ink, 1)
-        box(x + i + 1, y + 29, 3, 1, gold)
-    box(x + 28, y + 26, 13, 8, "#64203f", ink, 2)
-    box(x + 30, y + 28, 9, 4, "#281933")
-    box(x + 31, y + 29, 7, 2, mint)
-    box(x + 1, y + 35, 40, 18, copper, ink, 2)
-    box(x + 2, y + 36, 38, 8, ink)
-    papers(x + 6, y + 52, 27, 10)
-    box(x - 1, y + 47, 44, 6, "#982d47", ink, 2)
-    box(x + 2, y + 47, 34, 1, "#ff9151")
-    papers(386, 148, 23, 11)
-    papers(489, 149, 24, 18)
-    glow(x - 13, y + 33, 66, 56, "#cb4015", 0.65)
+def arch(x, y, r, h, color):
+    dot(x, y, r, color)
+    box(x - r, y, 2 * r + 1, h, color)
+
+
+def bug(x, y, light, mid, dark, step=0):
+    for s in [-1, 1]:
+        for i, v in enumerate([-2, 1, 4]):
+            reach = 5 + (i + step) % 2
+            line(
+                [
+                    (x + s * 2, y + v - 1),
+                    (x + s * 5, y + v),
+                    (x + s * reach, y + v + 2),
+                ],
+                mid,
+            )
+        line([(x + s, y - 4), (x + s * 3, y - 7)], mid)
+    path([(x, y - 5), (x + 5, y), (x, y + 5), (x - 5, y)], ink)
+    path([(x, y - 4), (x + 4, y), (x, y + 4), (x - 4, y)], dark)
+    path([(x, y - 4), (x + 3, y - 1), (x, y + 2), (x - 4, y)], mid)
+    box(x - 1, y - 2, 2, 2, light)
+
+
+def jar(x, y, lid=True):
+    box(x - 8, y - 18, 17, 18, "#3c5a68", ink, 5)
+    box(x - 7, y - 17, 15, 16, "#1b2a42", radius=4)
+    box(x - 6, y - 4, 13, 2, "#2f5563", radius=1)
+    box(x - 6, y - 15, 2, 9, "#d4ffff")
+    box(x - 6, y - 5, 2, 1, "#8fd8d0")
+    box(x + 5, y - 14, 1, 8, "#5c98a0")
+    if lid:
+        box(x - 7, y - 22, 15, 5, copper, ink, 1)
+        box(x - 6, y - 21, 12, 1, gold)
+        box(x - 5, y - 20, 2, 2, rose)
+    else:
+        box(x - 7, y - 19, 15, 3, "#5c98a0", ink, 1)
+        box(x - 5, y - 18, 11, 1, "#0f1a2e")
+
+
+def cards(x, y):
+    for i in [x + 4, x + 18]:
+        line([(i, y - 9), (i, y)], ink)
+    box(x, y, 23, 27, "#693e55", ink)
+    box(x + 1, y + 1, 21, 1, "#9d5e6b")
+    for u, v, paper, color in [
+        (x + 2, y + 3, "#ffe2a8", "#148a6b"),
+        (x + 12, y + 6, "#f3b482", "#a23d43"),
+        (x + 5, y + 14, "#ffe2a8", "#b0532f"),
+    ]:
+        box(u, v, 9, 11, paper, shadow)
+        box(u + 4, v, 1, 2, rose)
+        path([(u + 4, v + 3), (u + 6, v + 5), (u + 4, v + 7), (u + 2, v + 5)], color)
+        box(u + 2, v + 9, 5, 1, copper)
+
+
+def scope(x, y):
+    arch(x + 3, y + 1, 25, 47, ink)
+    arch(x + 3, y + 1, 24, 47, "#592544")
+    for r, c in [(25, ink), (24, "#c43948"), (23, "#ac2d43"), (22, "#e84443")]:
+        arch(x, y, r, 47, c)
+    d.arc((x - 23, y - 23, x + 23, y + 23), 188, 300, "#ff8550", 2)
+    d.arc((x - 22, y - 22, x + 22, y + 22), 215, 275, "#ffc667")
+    box(x - 23, y, 2, 45, "#ff8550")
+    box(x + 19, y + 2, 4, 43, "#a62c44")
+    for r, c in [
+        (21, "#ac2d43"),
+        (20, ink),
+        (19, "#58334e"),
+        (18, "#da7358"),
+        (17, ink),
+        (16, "#0e2f33"),
+    ]:
+        dot(x, y, r, c)
+    d.arc((x - 19, y - 19, x + 19, y + 19), 195, 300, "#ffd085")
+    for r in [15, 8]:
+        d.arc((x - r, y - r, x + r, y + r), 0, 360, "#1d5a50")
+    box(x - 15, y, 31, 1, "#1d5a50")
+    box(x, y - 15, 1, 31, "#1d5a50")
+    glow(x, y, 24, 24, "#0d5a42")
+    box(x - 21, y + 22, 43, 24, ink, radius=2)
+    box(x - 20, y + 23, 41, 22, "#2a1532", radius=1)
+    box(x - 20, y + 23, 41, 3, "#160f24")
+    box(x - 20, y + 43, 41, 2, copper)
+    box(x - 20, y + 43, 41, 1, "#ff9151")
+
+
+BUGS = [
+    ("#fff4bb", "#ffb461", "#b0532f"),
+    ("#ffe0ea", "#ff7fa0", "#96305e"),
+    ("#eafff5", "#34d399", "#0f7a5c"),
+]
+
+
+def bench():
+    papers(444, 149, 27, 10)
+    papers(424, 148, 23, 11)
+    papers(370, 149, 24, 18)
+    cards(370, 78)
+    scope(490, 102)
+    jar(480, 146)
+    jar(500, 146)
+    glow(437, 127, 66, 56, "#cb4015", 0.65)
+    jar(456, 138, False)
+
+
+def small(sheet, x, y):
+    for i, colors in enumerate(BUGS):
+        for step in range(2):
+            image = Image.new("RGBA", (17, 17))
+            paint(image)
+            bug(8, 8, *colors, step)
+            sheet.paste(image, (x + i * 34 + step * 17, y))
+    paint(sheet)
+    upper = [
+        (0, 0),
+        (20, 0),
+        (20, 4),
+        (15, 9),
+        (12, 6),
+        (14, 4),
+        (4, 4),
+        (4, 9),
+        (0, 9),
+    ]
+    for u, points in [(x, upper), (x + 24, [(20 - i, 22 - j) for i, j in upper])]:
+        mask = Image.new("1", (20, 22))
+        ImageDraw.Draw(mask).polygon(
+            [(i - (i > 10), j - (j > 11)) for i, j in points], 1
+        )
+        sheet.paste("#fafafa", (u, y + 20), mask)
+    for i, w in enumerate([2, 4, 6, 8, 8, 6, 4, 2]):
+        box(x + 52 - w // 2, y + 27 + i, w, 1, "#34d399")
+    for u, v, w, h in [
+        (0, 0, 12, 2),
+        (0, 2, 2, 3),
+        (10, 2, 2, 2),
+        (0, 11, 12, 2),
+        (10, 8, 2, 3),
+        (0, 9, 2, 2),
+    ]:
+        box(x + 60 + u, y + 20 + v, w, h, "#0f7a5c")
+    path(
+        [(x + 65, y + 23), (x + 68, y + 26), (x + 65, y + 29), (x + 62, y + 26)],
+        "#1fae7e",
+    )
 
 
 def track():
@@ -683,6 +796,209 @@ def tabby(frame):
     return cat
 
 
+LENS = [
+    (9, 50),
+    (9, 50),
+    (9, 49),
+    (8, 45),
+    (9, 55),
+    (9, 47),
+    (15, 50),
+    (10, 54),
+    (9, 52),
+    (10, 50),
+    (12, 52),
+]
+GRIP = [
+    (57, 50),
+    (57, 50),
+    (58, 46),
+    (58, 37),
+    (57, 56),
+    (57, 43),
+    (57, 50),
+    (55, 33),
+    (61, 36),
+    (62, 40),
+    (56, 57),
+]
+POLE = [
+    (60, 73, 65, 21),
+    (60, 73, 65, 21),
+    (61, 69, 66, 17),
+    (61, 60, 66, 8),
+    (60, 80, 65, 28),
+    (60, 66, 65, 14),
+    (60, 73, 65, 21),
+    (77, 49, 38, 3),
+    (50, 48, 81, 7),
+    (50, 46, 91, 16),
+    (59, 89, 64, 37),
+]
+BAG = [
+    (5, 17),
+    (5, 17),
+    (5, 17),
+    (4, 18),
+    (5, 17),
+    (5, 17),
+    (5, 17),
+    (4, 14),
+    (-16, 8),
+    (4, -11),
+    (5, 17),
+]
+
+
+def helmet(x, y):
+    sand, light, shade = "#efae67", "#ffe0a0", "#a9604b"
+    box(x - 2, y - 30, 5, 5, copper, ink, 1)
+    d.chord((x - 18, y - 28, x + 18, y - 1), 180, 360, sand, ink)
+    d.ellipse((x - 14, y - 26, x + 7, y - 12), light)
+    d.ellipse((x - 10, y - 24, x + 13, y - 11), sand)
+    path(
+        [(x + 12, y - 23), (x + 16, y - 18), (x + 16, y - 13), (x + 11, y - 13)], shade
+    )
+    line([(x + 5, y - 26), (x + 9, y - 21), (x + 10, y - 14)], shade)
+    box(x - 17, y - 16, 35, 5, "#8a304d", ink)
+    box(x - 16, y - 15, 30, 1, "#eb4761")
+    path(
+        [
+            (x - 26, y - 6),
+            (x - 20, y - 11),
+            (x - 11, y - 13),
+            (x + 11, y - 13),
+            (x + 20, y - 11),
+            (x + 26, y - 6),
+            (x + 21, y - 5),
+            (x + 12, y - 8),
+            (x - 12, y - 8),
+            (x - 21, y - 5),
+        ],
+        sand,
+        ink,
+    )
+    line([(x - 21, y - 8), (x - 11, y - 11), (x + 9, y - 11)], light)
+    line([(x + 13, y - 10), (x + 21, y - 7)], shade)
+    gem(x, y - 17, 5)
+
+
+def hard_hat(x, y):
+    d.chord((x - 20, y - 28, x + 20, y + 2), 180, 360, gold, ink)
+    d.chord((x - 17, y - 26, x + 3, y), 180, 360, "#ffd68c")
+    path([(x + 12, y - 23), (x + 18, y - 16), (x + 9, y - 16)], "#d9823f")
+    box(x - 4, y - 28, 9, 13, "#ffd68c", ink, 2)
+    box(x - 2, y - 27, 3, 11, cream)
+    box(x - 24, y - 17, 49, 6, "#e88f45", ink, 2)
+    box(x - 22, y - 16, 38, 1, cream)
+
+
+def wrench(u, v):
+    line([(u - 3, v + 8), (u + 2, v - 10)], ink, 7)
+    line([(u - 3, v + 8), (u + 2, v - 10)], "#8f96c9", 3)
+    dot(u + 3, v - 13, 6, "#c3c9f2", ink)
+    box(u + 1, v - 15, 1, 5, cream)
+    box(u + 2, v - 20, 4, 7, (0, 0, 0, 0))
+    dot(u, v + 1, 5, "#ebae83", ink)
+    dot(u - 1, v, 3, "#fff2ce")
+    box(u - 2, v + 2, 5, 1, "#eaa074")
+
+
+def gem(x, y, r):
+    for size, color in [(r + 1, ink), (r, "#0f7a5c"), (r - 1, "#34d399")]:
+        path([(x, y - size), (x + size, y), (x, y + size), (x - size, y)], color)
+    path([(x, y - r + 1), (x, y), (x - r + 1, y)], "#7df0c4")
+    box(x - 1, y - 2, 1, 2, "#eafff5")
+
+
+def magnifier(u, v, x, y, frame):
+    lens = Image.new("RGBA", (68, 74))
+    sheet = art
+    paint(lens)
+    if frame == 6:
+        cx, cy, r = x - 7, y + 1, 10
+        line([(u, v + 4), (cx - 5, cy + 8)], ink, 5)
+        line([(u, v + 4), (cx - 5, cy + 8)], "#c9574a", 3)
+        dot(cx, cy, r + 1, ink)
+        dot(cx, cy, r, gold)
+        dot(cx, cy, r - 2, ink)
+        dot(cx, cy, r - 3, "#26405c")
+        box(cx - 3, cy - 6, 8, 12, "#ffb999", radius=3)
+        box(cx - 1, cy - 4, 3, 5, "#fffada", radius=1)
+        d.arc((cx - 7, cy - 7, cx + 7, cy + 7), 190, 250, "#d4ffff")
+    else:
+        cx, cy, r = u - 2, v - 15, 7
+        line([(u, v + 1), (cx, cy + 6)], ink, 5)
+        line([(u, v + 1), (cx, cy + 6)], "#c9574a", 3)
+        dot(cx, cy, r, ink)
+        dot(cx, cy, r - 1, gold)
+        dot(cx, cy, r - 2, ink)
+        dot(cx, cy, r - 3, (166, 245, 226, 150))
+        box(cx - 2, cy - 3, 2, 3, "#f4fffb")
+    sheet.alpha_composite(lens)
+    paint(sheet)
+    if frame != 6:
+        dot(u, v + 1, 5, "#ebae83", ink)
+        dot(u - 1, v, 3, "#fff2ce")
+        box(u - 2, v + 2, 5, 1, "#eaa074")
+
+
+def net(frame):
+    layer = Image.new("RGBA", (120, 112))
+    paint(layer)
+    hx, hy = GRIP[frame][0], GRIP[frame][1] + 19
+    fx, fy, px, py = POLE[frame]
+    fy, py = fy + 19, py + 19
+    length = sqrt((px - fx) ** 2 + (py - fy) ** 2)
+    ux, uy = (px - fx) / length, (py - fy) / length
+    cx, cy = px + ux * 9, py + uy * 9
+    bx, by = BAG[frame]
+    rim = [
+        (cx + 9 * cos(a) * ux - 6 * sin(a) * uy, cy + 9 * cos(a) * uy + 6 * sin(a) * ux)
+        for a in [i * pi / 12 for i in range(24)]
+    ]
+    bag = Image.new("L", layer.size)
+    m = ImageDraw.Draw(bag)
+    for i in range(9):
+        t = i / 8
+        shrink = 1 - 0.55 * t * t
+        m.polygon(
+            [
+                (cx + bx * t + (x - cx) * shrink, cy + by * t + (y - cy) * shrink)
+                for x, y in rim
+            ],
+            255,
+        )
+    grown = bag.filter(ImageFilter.MaxFilter(3))
+    for j in range(layer.height):
+        for i in range(layer.width):
+            if bag.getpixel((i, j)):
+                mesh = (i + j) % 4 == 0 or (i - j) % 4 == 0
+                layer.putpixel((i, j), (255, 242, 206, 235 if mesh else 90))
+            elif grown.getpixel((i, j)):
+                layer.putpixel((i, j), (16, 15, 34, 255))
+    line([(fx, fy), (px, py)], ink, 5)
+    line([(fx, fy), (px, py)], "#b0573f", 3)
+    line([(fx - 1, fy), (px - 1, py)], gold)
+    line(rim + rim[:2], ink, 4)
+    line(rim + rim[:2], gold, 2)
+    box(fx - 5, fy - 3, 11, 6, "#1c8a68", ink, 1)
+    box(fx - 4, fy - 2, 7, 1, "#7df0c4")
+    dot(hx, hy + 2, 6, "#8a304d", ink)
+    dot(hx, hy, 6, "#ebae83", ink)
+    dot(hx - 1, hy - 1, 4, "#fff2ce")
+    for i in range(3):
+        box(hx + 1, hy - 2 + i * 2, 4, 1, "#eaa074")
+    return layer
+
+
+def hunter(frame):
+    cell = Image.new("RGBA", (120, 112))
+    cell.alpha_composite(helper(2, frame), (0, 19))
+    cell.alpha_composite(net(frame))
+    return cell
+
+
 def helper(which, frame):
     image = Image.new("RGBA", (68, 74))
     paint(image)
@@ -690,9 +1006,11 @@ def helper(which, frame):
         ("#ffce71", "#ed7844", "#a23d43"),
         ("#89f4d4", "#36afa9", "#346085"),
         ("#ffa086", "#eb4761", "#8a304d"),
+        ("#b9bcff", "#6f70de", "#3d3a86"),
+        ("#cdf08c", "#6cae4c", "#2f6148"),
     ][which]
-    x = 34 + [-1, 0, 1, 2, 0, -1][frame]
-    y = [32, 34, 30, 28, 34, 31][frame]
+    x = 34 + [-1, 0, 1, 2, 0, -1, -1, -2, 1, 2, 0][frame]
+    y = [32, 34, 30, 28, 34, 31, 33, 31, 32, 34, 37][frame]
     box(17, 69, 34, 6, "#341829", radius=3)
     for foot in [21, 36]:
         box(foot, 64, 12, 9, "#6e5361", ink, 3)
@@ -706,7 +1024,7 @@ def helper(which, frame):
     box(29, y + 18, 11, 8, "#4b3e52", ink, 2)
     box(31, y + 20, 7, 3, cream)
     box(32, y + 20, 2, 2, gold)
-    if which != 2:
+    if which < 2:
         a = x + [1, 3, 0, -2, 2, 0][frame]
         line([(x, y - 14), (x, y - 19), (a, y - 23)], ink, 3)
         dot(a, y - 23, 4, mid, ink)
@@ -726,11 +1044,12 @@ def helper(which, frame):
     box(x - 15, y + 7, 30, 2, "#293355", radius=1)
     box(x - 15, y - 6, 3, 4, "#423d5d", radius=1)
     box(x - 14, y - 6, 2, 1, "#8c7692")
-    gaze = [-2, 0, 2, 0, 1, 0][frame] * (1 if which == 0 else -1)
-    eye = [mint, "#ffda74", "#ffb999"][which]
+    gaze = [-2, 0, 2, 0, 1, 0, 0, -2, -3, 0, -1][frame] * (1 if which == 0 else -1)
+    eye = [mint, "#ffda74", "#ffb999", "#a5dcff", "#e0ff9e"][which]
+    blush = ["#a55259", "#a75a5e", "#ac4e64", "#5b549e", "#5b7d4e"][which]
     for i in [-7, 7]:
         u = x + i + gaze
-        box(u - 4, y + 5, 6, 2, ["#a55259", "#a75a5e", "#ac4e64"][which], radius=1)
+        box(u - 4, y + 5, 6, 2, blush, radius=1)
         if frame == 1:
             box(u - 2, y + 2, 5, 2, eye)
         elif frame == 3:
@@ -753,17 +1072,17 @@ def helper(which, frame):
             dot(x + i, y - 13, 4, "#299191")
             box(x + i - 3, y - 16, 3, 3, "#9bffe7")
             box(x + i + 1, y - 13, 2, 1, mint)
+    elif which == 2:
+        helmet(x, y)
     else:
-        box(x - 19, y - 21, 38, 12, mid, ink, 6)
-        box(x - 13, y - 20, 26, 2, light, radius=1)
-        box(x - 18, y - 13, 40, 6, dark, ink, 2)
-        box(x - 16, y - 12, 35, 2, mid)
-        box(x - 6, y - 19, 11, 8, cream, ink, 1)
-        line([(x - 5, y - 18), (x - 1, y - 14), (x + 3, y - 18)], dark)
+        hard_hat(x, y)
     left, right = 49, 50
     if frame in [2, 3, 4, 5]:
         left, right = [(50, 46), (47, 28), (57, 58), (46, 41)][frame - 2]
-    for u, v, dx in [(10, left, 21), (57, right, 47)]:
+    hands = [(10, left, 21), (57, right, 47)]
+    if which == 2:
+        hands = [(*LENS[frame], 21), (*GRIP[frame], 47)]
+    for u, v, dx in hands:
         line([(dx, 54), (u, v + 3)], ink, 9)
         line([(dx, 54), (u, v + 3)], "#745369", 6)
         line([(dx, 53), (u, v + 1)], "#d3816a", 2)
@@ -811,14 +1130,10 @@ def helper(which, frame):
         dot(59, right - 8, 6, mid, ink)
         dot(58, right - 9, 3, light)
         box(57, right - 10, 2, 2, cream)
+    elif which == 2:
+        magnifier(*LENS[frame], x, y, frame)
     else:
-        box(55, right - 1, 6, 11, copper, ink, 1)
-        box(48, right + 8, 19, 6, mid, ink, 1)
-        box(50, right + 9, 12, 1, light)
-        box(49, right + 13, 17, 2, ink)
-        dot(58, right - 2, 5, dark, ink)
-        dot(57, right - 3, 3, mid)
-        box(56, right - 5, 2, 2, light)
+        wrench(57, right)
     return image
 
 
@@ -857,7 +1172,7 @@ def workshop():
     lamp(438, 43)
     screen()
     pressure()
-    post(450, 94)
+    bench()
     track()
     for x in [66, 240, 416]:
         box(x, 177, 45, 2, rose)
@@ -880,16 +1195,16 @@ def workshop():
 
 
 def sprites(scene):
-    sheet = Image.new("RGBA", (W, 410))
-    workers = [94, 236, 421]
+    sheet = Image.new("RGBA", (W, 678))
     for rect in [
         (18, 100, 65, 133),
         (112, 36, 168, 92),
         (277, 85, 310, 121),
         (57, 149, 119, 186),
+        (376, 56, 519, 149),
     ]:
         sheet.paste(scene.crop(rect), rect)
-    for i, x in enumerate(workers):
+    for i, x in enumerate([94, 236]):
         rect = (x - 34, 75, x + 34, 149)
         sheet.paste(scene.crop(rect), rect)
         for f in range(6):
@@ -905,6 +1220,16 @@ def sprites(scene):
     cart = trolley()
     sheet.paste(cart, (410, 188))
     scene.paste(cart, (64, 148), cart)
+    paint(scene)
+    bug(480, 137, *BUGS[0])
+    bug(500, 137, *BUGS[1])
+    bug(492, 72, *BUGS[2])
+    for f in range(len(GRIP)):
+        sprite = hunter(f)
+        sheet.paste(sprite, (f % 4 * 120, 342 + f // 4 * 112))
+        if f == 0:
+            scene.paste(sprite, (376, 56), sprite)
+    small(sheet, 362, 568)
     paint(scene)
     for n in range(9):
         box(66 + n * 5, 195, 4, 8, gold if n % 2 == 0 else rose)

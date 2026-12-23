@@ -259,7 +259,6 @@ svg { fill: currentColor; flex: none; }
   counter-increment: chapter;
 }
 
-.chapter + .chapter { border-top: 1px solid var(--line); }
 .chapter-head {
   display: flex;
   justify-content: space-between;

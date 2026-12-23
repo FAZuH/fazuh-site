@@ -7,7 +7,6 @@
 
 .bench-scene {
   position: relative;
-  background: var(--panel);
   aspect-ratio: 280 / 204;
   border-radius: 10px;
 }
@@ -50,6 +49,39 @@
 }
 .bench-play:active { opacity: 1; }
 .bench-play:active > span { transform: translateY(2px); }
+
+.bench-scene canvas { touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+.bench-type {
+  position: absolute;
+  left: calc(62 / 280 * 100%);
+  top: 0;
+  width: calc(145 / 280 * 100%);
+  height: calc(61 / 204 * 100%);
+  font-size: 1rem;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  outline-offset: 0;
+  background: none;
+  color: transparent;
+  caret-color: transparent;
+}
+
+.bench-type::selection { background: transparent; color: transparent; }
+
+.bench-key {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  min-width: 52px;
+  background: var(--bg);
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: 600 1.25rem/1.2 var(--mono);
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: none;
+}
 
 .bench-list {
   container-type: inline-size;

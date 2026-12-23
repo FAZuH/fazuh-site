@@ -3,6 +3,8 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+import cat
+
 ART = Path(__file__).resolve().parents[2] / "public" / "art"
 WIDTH, HEIGHT = 600, 315
 SUN = 405
@@ -80,9 +82,7 @@ def skyline():
             cup = scene.crop((u, v + 1, u + 23, v + 17))
             scene.paste(cup.resize((23, 25), Image.Resampling.NEAREST), (u, v + 1))
 
-    frame = 5 * 72
-    tabby = atlas.crop((frame, 2178, frame + 72, 2254))
-    scene.alpha_composite(tabby, (ROOF + 12, 247 - TOP))
+    scene.alpha_composite(cat.rest(), (ROOF + 12, 247 - TOP))
     return scene.convert("RGB")
 
 

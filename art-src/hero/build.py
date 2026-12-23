@@ -1,10 +1,12 @@
 import itertools
 import random
 from functools import cache
-from math import cos, hypot, pi, sin, sqrt
+from math import cos, hypot, sin, sqrt
 from pathlib import Path
 
 from PIL import Image, ImageColor, ImageDraw
+
+import cat
 
 OUT = Path(__file__).resolve().parents[2] / "public/art/hero"
 OUT.mkdir(exist_ok=True, parents=True)
@@ -12,8 +14,6 @@ OUT.mkdir(exist_ok=True, parents=True)
 WIDTH, HEIGHT = 1024, 360
 CENTER, SUN = 720, 145
 LEFT, RIGHT = -CENTER, WIDTH - CENTER
-HEADS = 18 + 9 * 76
-TABBY = ("120e22", "35132d", "842b39", "c44a38", "ee7937", "ffb946", "ffefaf")
 pick = random.choice
 rand = random.randint
 chance = random.random
@@ -1111,483 +1111,32 @@ def rooftop():
         leaves(125, y, rand(7, 16), (a, "140f25", b, c))
 
 
-def tabby(cx, cy, frame, pose=None, turn=0):
-    wave = 2 * pi * frame / 12
-    outline, dark, cocoa, rust, ginger, honey, cream = TABBY
-
-    def lean(y):
-        return round(turn * min(1, max(0, (-y - 5) / 15)))
-
-    def box(x, y, w, h, color):
-        for row in range(y, y + h):
-            rect(cx + x + lean(row), cy + row, w, 1, color)
-
-    def shape(points, color):
-        path([(cx + x + lean(y), cy + y) for x, y in points], color)
-
-    tail = []
-    for i in range(46):
-        t = i / 45
-        x = 10 + 28 * sin(1.48 * t) + (5 * sin(wave + t * 3) - 2) * t**2
-        y = -3 + sin(t * 12) + 17 * sin(t * 0.95 * pi) ** 2 * t**2 - 12 * t**4
-        y += (8 * cos(wave) + 11) * t**3
-        tail.append((round(cx + x), round(cy + y)))
-    for x, y in tail:
-        oval(x, y, 4, 4, outline)
-    for i, (x, y) in enumerate(tail):
-        shade = rust if i % 12 < 8 else cocoa
-        if i > 39:
-            shade = honey
-        oval(x, y, 3, 3, shade)
-        oval(x - 1, y - 1, 2, 2, cream if i > 39 else ginger if i % 12 < 8 else dark)
-
-    body = [
-        (-11, 0),
-        (-11, -3),
-        (-8, -5),
-        (-8, -15),
-        (-6, -25),
-        (5, -27),
-        (10, -19),
-        (12, -14),
-        (15, -11),
-        (16, -6),
-        (15, -2),
-        (12, 0),
-    ]
-    shape(body, outline)
-    shape(
-        [
-            (-7, -4),
-            (-7, -15),
-            (-6, -22),
-            (6, -22),
-            (11, -13),
-            (14, -10),
-            (15, -5),
-            (13, -2),
-            (8, -1),
-            (-4, -1),
-        ],
-        rust,
-    )
-    shape(
-        [(-8, -3), (-8, -15), (-6, -23), (2, -21), (0, -13), (-2, -8), (-2, -3)], honey
-    )
-    shape([(-7, -11), (-8, -15), (-6, -20), (-4, -17), (-3, -11), (-4, -9)], cream)
-    shape(
-        [
-            (2, -19),
-            (8, -19),
-            (11, -12),
-            (13, -11),
-            (15, -8),
-            (15, -5),
-            (12, -2),
-            (4, -2),
-            (2, -4),
-            (5, -14),
-        ],
-        cocoa,
-    )
-    shape([(5, -4), (6, -10), (9, -13), (12, -11), (13, -8), (12, -4)], rust)
-    for i in range(3):
-        box(6 + 2 * i, -17 + 4 * i, 5, 2, dark)
-        box(5 + 2 * i, -17 + 4 * i, 1, 1, cocoa)
-    box(-3, -10, 1, 8, cocoa)
-    box(-5, -8, 1, 6, ginger)
-    box(-8, -4, 5, 3, honey)
-    box(-10, -3, 5, 2, cream)
-    box(-2, -3, 5, 2, honey)
-    box(2, -3, 2, 2, cocoa)
-    box(4, -1, 8, 1, dark)
-    box(-8, -13, 1, 9, "ffda74/a5cfff")
-
-    fold = round(2 * sin(wave))
-    tip = round(3 * cos(wave))
-    shape(
-        [
-            (4, -22),
-            (12, -24),
-            (18, -22 + fold),
-            (23, -23 + tip),
-            (20, -20 + tip),
-            (21, -19 + tip),
-            (17, -18 + fold),
-            (8, -20),
-        ],
-        outline,
-    )
-    shape(
-        [
-            (4, -22),
-            (12, -23),
-            (18, -21 + fold),
-            (21, -22 + tip),
-            (19, -20 + tip),
-            (17, -19 + fold),
-            (8, -21),
-        ],
-        "ee2446",
-    )
-    box(5, -23, 6, 5, "991531")
-    box(6, -23, 4, 2, "ff5845")
-    box(-7, -24, 14, 5, "661630")
-    box(-8, -23, 15, 3, "e82347")
-    box(-8, -21, 7, 1, "ff9543")
-    box(-4, -20, 2, 2, outline)
-    box(-4, -19, 2, 2, honey)
-    box(-4, -19, 1, 1, cream)
-
-    if pose is None:
-        return
-
-    cy += round(sin(wave)) + (1 if pose == 3 else 0)
-    ear = 2 if frame == 4 else 0
-    head = [
-        (-12, -30),
-        (-11, -33),
-        (-10, -35),
-        (-11, -45),
-        (-10, -47),
-        (-7, -46),
-        (-3, -41),
-        (3, -41),
-        (9 + ear, -47 + ear),
-        (11 + ear, -46 + ear),
-        (10, -36),
-        (12, -32),
-        (11, -28),
-        (9, -25),
-        (6, -23),
-        (-2, -22),
-        (-8, -24),
-        (-11, -27),
-    ]
-    shape(head, outline)
-    shape(
-        [
-            (-11, -31),
-            (-9, -35),
-            (-10, -45),
-            (-8, -45),
-            (-3, -40),
-            (4, -40),
-            (10 + ear, -45 + ear),
-            (9, -36),
-            (11, -32),
-            (10, -28),
-            (6, -24),
-            (-2, -23),
-            (-8, -25),
-            (-11, -28),
-        ],
-        ginger,
-    )
-    shape(
-        [
-            (-10, -29),
-            (-9, -35),
-            (-10, -44),
-            (-3, -39),
-            (2, -40),
-            (4, -38),
-            (1, -30),
-            (-3, -24),
-            (-8, -25),
-        ],
-        honey,
-    )
-    shape([(5, -38), (10, -37), (11, -32), (10, -28), (6, -24), (1, -24)], rust)
-    shape([(-9, -43), (-5, -39), (-8, -36)], "ad3541")
-    shape([(9 + ear, -43 + ear), (5, -38), (8, -36)], cocoa)
-    box(-10, -46, 2, 1, cream)
-    box(-11, -45, 1, 8, "fff7a7/d1eaff")
-    box(-11, -34, 1, 4, "fff4a8/a1eaff")
-    box(-3, -41, 7, 1, "ffdb89/c4e7ff")
-    for i in (-3, 0, 3):
-        box(i, -40, 2, 5 if not i else 3, rust if i <= 0 else cocoa)
-    for i in (0, 3):
-        box(7, -34 + i, 4, 2, cocoa)
-    if pose < 2:
-        shape(
-            [
-                (-12, -31),
-                (-8, -31),
-                (-5, -28),
-                (1, -27),
-                (-3, -24),
-                (-7, -24),
-                (-12, -27),
-            ],
-            cream,
-        )
-        box(-13, -31, 2, 2, dark)
-        box(-10, -27, 1, 1, cocoa)
-        box(-9, -28, 2, 1, cocoa)
-        if pose == 0:
-            box(-8, -35, 3, 5, outline)
-            box(-7, -34, 1, 1, "ffffff")
-        else:
-            box(-9, -32, 4, 1, outline)
-        box(-16, -29, 7, 1, "5a2735")
-        box(-15, -27, 5, 1, "5a2735")
-        box(-3, -29, 7, 1, cocoa)
-        box(-2, -27, 5, 1, cocoa)
-    else:
-        shape(
-            [
-                (-10, -29),
-                (-5, -29),
-                (-1, -32),
-                (1, -30),
-                (4, -29),
-                (9, -29),
-                (6, -25),
-                (1, -24),
-                (-4, -24),
-                (-8, -26),
-            ],
-            cream,
-        )
-        box(-2, -30, 3, 2, dark)
-        box(-1, -28, 1, 1, cocoa)
-        box(-3, -27, 2, 1, cocoa)
-        box(0, -27, 2, 1, cocoa)
-        for eye in (-6, 4):
-            if pose == 2:
-                box(eye - 1, -35, 3, 5, outline)
-                box(eye - 1, -34, 1, 1, "ffffff")
-            else:
-                box(eye - 1, -33, 3, 1, outline)
-                box(eye - 2, -32, 1, 1, outline)
-                box(eye + 2, -32, 1, 1, outline)
-                box(eye - 1, -30, 3, 1, "ff6959")
-            box(eye - 9 if eye < 0 else eye + 3, -28, 6, 1, cocoa)
-            box(eye - 8 if eye < 0 else eye + 4, -26, 5, 1, cocoa)
-
-
-def looking(cx, cy, turn, tilt, blink):
-    outline, dark, cocoa, rust, ginger, honey, cream = TABBY
-    light = "fff7a7/d1eaff"
-    profile = abs(turn) == 2
-    side = -1 if turn < 0 else 1
-
-    def box(x, y, w, h, color):
-        rect(cx + x, cy + y, w, h, color)
-
-    def shape(points, color):
-        path([(cx + x, cy + y) for x, y in points], color)
-
-    def cheek(points, color):
-        path([(cx + x * side, cy + y) for x, y in points], color)
-
-    for ear in (-1, 1):
-        far = max(0, turn * ear)
-        tip = ear * (11 - far // 2 + tilt // 2)
-        top = -16 + far
-        shape(
-            [
-                (ear * 12, -2),
-                (tip + ear, top + 2),
-                (tip, top),
-                (tip - ear * 2, top),
-                (ear, -6),
-            ],
-            outline,
-        )
-        shape(
-            [(ear * 11, -3), (tip, top + 2), (tip - ear, top + 1), (2 * ear, -5)],
-            honey if ear < 0 else ginger,
-        )
-        shape(
-            [(ear * 9, -4), (tip - ear, top + 4), (ear * 4, -6)],
-            "b83c48" if ear < 0 else cocoa,
-        )
-        if ear < 0:
-            box(tip - 1, top + 2, 1, 5, light)
-            box(tip, top + 1, 2, 1, cream)
-
-    jaw = 11 - max(0, tilt - 1)
-    crown = -8 + min(tilt, 0)
-    shape(
-        [
-            (-12, -3),
-            (-8, crown + 2),
-            (-4, crown - 1),
-            (4, crown - 1),
-            (8, crown + 2),
-            (12, -3),
-            (13, 3),
-            (9, 8),
-            (4, jaw),
-            (-4, jaw),
-            (-10, 8),
-            (-13, 3),
-        ],
-        outline,
-    )
-    shape(
-        [
-            (-11, -3),
-            (-7, crown + 2),
-            (-4, crown),
-            (4, crown),
-            (8, crown + 3),
-            (11, -3),
-            (12, 3),
-            (8, 8),
-            (4, jaw - 1),
-            (-4, jaw - 1),
-            (-9, 7),
-            (-12, 3),
-        ],
-        ginger,
-    )
-    shape(
-        [
-            (-11, -3),
-            (-6, crown + 2),
-            (-4, crown),
-            (3, crown),
-            (5, -4),
-            (0, 5),
-            (-2, 8),
-            (-8, 7),
-            (-12, 3),
-        ],
-        honey,
-    )
-    shape([(6, -6), (11, -3), (12, 3), (8, 8), (4, jaw - 1), (1, 8), (6, 1)], rust)
-    box(-11, -3, 1, 5, light)
-    box(-12, 1, 1, 3, cream)
-    box(-4, crown, 8, 1, "ffde83/c4e7ff")
-    for i in (-1, 0, 1):
-        sx = turn + 3 * i - 1
-        depth = 4 + max(tilt, 0) - abs(i) * 2
-        box(sx, crown + 1 + abs(i), 2, depth, rust if sx < 2 else cocoa)
-    for edge in (-1, 1):
-        if edge * turn > 0:
-            continue
-        for y in (-2, 1):
-            box(8 if edge > 0 else -11, y, 4, 2, cocoa if edge > 0 else rust)
-
-    snout = 3 + round(1.5 * tilt)
-    if profile:
-        cheek(
-            [
-                (10, snout),
-                (14, snout - 1),
-                (14, snout + 2),
-                (11, snout + 5),
-                (5, jaw),
-                (4, 8),
-            ],
-            outline,
-        )
-        cheek(
-            [
-                (8, snout),
-                (12, snout - 1),
-                (13, snout + 2),
-                (10, snout + 4),
-                (5, jaw - 1),
-                (0, jaw - 1),
-                (-2, 6),
-                (3, snout + 2),
-            ],
-            cream,
-        )
-        box(13 * side - 1, snout - 1, 3, 2, dark)
-        box(13 * side, snout - 1, 1, 1, "ff9277")
-        box(10 * side - 1, snout + 2, 2, 1, cocoa)
-        box(8 * side - 1, snout + 3, 2, 1, cocoa)
-        for i in range(2):
-            y = cy + snout + i * 2
-            line(cx + side * 3, y + 1, cx - side * (6 - i), y + 1 + i - tilt, cocoa)
-            line(cx + side * 12, y + 1, cx + side * (17 - i), y + tilt // 2, "ffbd76")
-    else:
-        nose = abs(turn) * 5
-        cheek(
-            [
-                (nose - 10, snout + 1),
-                (nose - 4, snout),
-                (nose, snout - 2),
-                (nose + 3, snout),
-                (10, snout + 1),
-                (7, jaw - 2),
-                (4, jaw - 1),
-                (-4, jaw - 1),
-                (-8, jaw - 3),
-            ],
-            cream,
-        )
-        nx = nose * side
-        box(nx - 1, snout - 1, 3, 2, dark)
-        box(nx, snout + 1, 1, 1, cocoa)
-        box(nx - 2, snout + 2, 2, 1, cocoa)
-        box(nx + 1, snout + 2, 2, 1, cocoa)
-        for i in range(2):
-            box(-16 + i, snout + i * 2, 8 + turn - i, 1, cocoa)
-            box(8 + turn, snout + i * 2, 8 - turn - i, 1, cocoa)
-
-    eyes = [6 * side] if profile else [-5 + turn * 3, 5 + turn * 3]
-    for eye in eyes:
-        narrow = not profile and eye * turn > 0
-        y = tilt - 1
-        if blink:
-            box(eye - 2, y + 1, 5, 1, outline)
-        else:
-            pupil = eye + (side if turn and not narrow else 0)
-            box(eye - 2, y - 2, 5, 5, cream)
-            box(pupil - 1, y - 2, 2 if narrow else 3, 5, outline)
-            box(pupil, y - 1, 1, 1, "ffffff")
-
-
-def sprites():
-    metro()
-    for pose in range(4):
-        for frame in range(12):
-            tabby(LEFT + frame * 72 + 21, 72 + pose * 76, frame, pose)
-    for turn in range(-2, 3):
-        for frame in range(12):
-            tabby(LEFT + frame * 72 + 21, 72 + (6 + turn) * 76, frame, turn=turn)
-        for tilt in range(-2, 3):
-            column = (tilt + 2) * 5 + turn + 2
-            for blink in (False, True):
-                looking(
-                    LEFT + column * 40 + 20, HEADS + blink * 40 + 20, turn, tilt, blink
-                )
+def plate(paint):
+    global layer, draw
+    layer = Image.new("RGBA", (WIDTH, HEIGHT))
+    draw = ImageDraw.Draw(layer)
+    paint()
+    return layer
 
 
 def render(after_hours):
-    global night, layer, draw
+    global night
     night = after_hours
     rgb.cache_clear()
-    sprite_height = HEADS + 80
-    atlas = Image.new("RGBA", (WIDTH, 6 * HEIGHT + sprite_height))
+    train = plate(metro).crop((0, 0, 200, 14))
+    atlas = Image.new("RGBA", (WIDTH, 6 * HEIGHT + train.height))
+    atlas.paste(train, (0, 6 * HEIGHT))
     poster = Image.new("RGBA", (WIDTH, HEIGHT), "#0c0d18")
-    for i, paint in enumerate(
-        (firmament, clouds, bay, bridge, riverside, rooftop, sprites)
-    ):
-        layer = Image.new(
-            "RGBA", (WIDTH, sprite_height if paint == sprites else HEIGHT)
-        )
-        draw = ImageDraw.Draw(layer)
-        paint()
-        atlas.paste(layer, (0, i * HEIGHT))
+    for i, paint in enumerate((firmament, clouds, bay, bridge, riverside, rooftop)):
+        scene = plate(paint)
+        atlas.paste(scene, (0, i * HEIGHT))
+        poster.alpha_composite(scene)
         if paint == bay:
-            metro_atlas = Image.new("RGBA", poster.size)
-            draw = ImageDraw.Draw(metro_atlas)
-            metro()
-            layer.alpha_composite(metro_atlas, (CENTER - 148, 218))
-        if paint == sprites:
-            poster.alpha_composite(layer.crop((0, 18, 72, 94)), (CENTER + 32, 247))
-        else:
-            poster.alpha_composite(layer)
+            poster.alpha_composite(train, (CENTER - 148, 218))
     name = "night" if night else "sunset"
     atlas.save(OUT / f"{name}.webp", lossless=True)
     if not night:
+        poster.alpha_composite(cat.rest(), (CENTER + 32, 247))
         poster.convert("RGB").save(OUT / "poster.webp", lossless=True)
 
 

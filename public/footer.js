@@ -1,4 +1,11 @@
 import { animate } from "./motion.js";
+import { createBeams } from "./city-beams.js";
+import { createKopi, kopiArt } from "./footer-kopi.js";
+import { createSky, skyArt } from "./footer-sky.js";
+import { createStars } from "./stars.js";
+import { createStreets } from "./city-streets.js";
+import { createTail } from "./tail.js";
+import { createWindows } from "./city-windows.js";
 import { trackPointer } from "./gaze.js";
 
 const footer = document.querySelector("#footer");
@@ -10,11 +17,21 @@ const signal = footer.querySelector(".station-switch");
 const train = signal.querySelector(".station-train");
 const cat = footer.querySelector(".station-cat");
 const follow = trackPointer(cat);
+const tail = createTail("station");
+const stars = createStars("footer");
+const windows = createWindows("footer");
+const beams = createBeams("footer");
 const sheet = new Image();
+const skySheet = new Image();
+const kopiSheet = new Image();
 const skyline = document.createElement("canvas");
 skyline.width = canvas.width;
 skyline.height = 224;
 const track = skyline.getContext("2d");
+const paving = 336;
+const rails = 448;
+const bodies = 560;
+const heads = 764;
 
 const departure = 4400;
 const lap = departure + 3200;
@@ -22,6 +39,11 @@ let position = 0;
 let destination = 0;
 let dwell = 0;
 let umbrella = false;
+let sky;
+let kopi;
+let streets;
+let now = 0;
+let petted = -Infinity;
 
 function switchSignal() {
   destination = destination === 0 ? departure : 0;
@@ -50,25 +72,11 @@ function passingTrain() {
   const x = position < departure
     ? -280 + Math.round(1144 * (position / departure) ** 2)
     : -280 - Math.round(436 * ((lap - position) / (lap - departure)) ** 2);
-  track.drawImage(sheet, 0, 672, 716, 112, x, 112, 716, 112);
-}
-
-function cityLights(time) {
-  for (let i = 0; i < 60; i++) {
-    const x = 238 + i * 137 % 410;
-    const y = 21 + i * 41 % 62;
-    const light = Math.sin(time / 530 + i * 31);
-    if (light < .5) continue;
-    track.globalAlpha = light - .5;
-    track.fillStyle = "#fff9c7";
-    track.fillRect(x, y, 1, 1);
-  }
-  track.globalAlpha = .5 + .48 * Math.sin(time / 430);
-  track.fillStyle = "#ff605f";
-  for (const [x, y] of [[339, 74], [359, 88], [608, 56], [571, 99]]) {
-    track.fillRect(x, y, 2, 2);
-  }
-  track.globalAlpha = 1;
+  track.drawImage(sheet, 0, rails, 716, 112, x, 112, 716, 112);
+  const trainSpeed = position === destination ? 0 : position < departure
+    ? 2288 * position / departure ** 2
+    : 872 * (lap - position) / (lap - departure) ** 2;
+  return { trainX: x, trainSpeed };
 }
 
 function reflections(time) {
@@ -82,6 +90,7 @@ function reflections(time) {
 
 function ripples(time) {
   const count = umbrella ? 32 : 9;
+  const start = Math.min(1, time / 1200);
   scene.fillStyle = "#ffcebe";
   for (let i = 0; i < count; i++) {
     const tick = time / 1750 + i * .732;
@@ -91,7 +100,7 @@ function ripples(time) {
     const y = 236 + (i * 37 + Math.floor(tick) * 23) % 72;
     if (x > 203 && x < 397 && y < 296 || x > 510 && x < 565 && y < 282) continue;
     const w = 1 + Math.floor(age * 14);
-    scene.globalAlpha = .6 - age * .8;
+    scene.globalAlpha = start * (.6 - age * .8);
     scene.fillRect(x - w, y, 2, 1);
     scene.fillRect(x + w, y, 2, 1);
     scene.fillRect(x - (w >> 1), y + 1, w + 1, 1);
@@ -111,51 +120,75 @@ function shower(time) {
   scene.globalAlpha = 1;
 }
 
-function kettle(time) {
-  scene.fillStyle = "#fff7c9";
-  for (let i = 1; i < 32; i++) {
-    const wave = Math.sin(i / 4 - time / 470);
-    const x = 720 - Math.round(i / 4 + wave * i / 6);
-    scene.globalAlpha = (1 - i / 32) * (.48 + .14 * wave);
-    scene.fillRect(x, 195 - i, 2, 1);
+function lookAside(turn, nod, shift, headX, headY, left, top) {
+  const slide = [-5, -4, -2, -1, 0, 1, 2, 4, 5][turn + 4];
+  const y = 16 + [-2, -1, -1, 0, 1, 1, 2][nod + 3];
+  for (const side of [-1, 1]) {
+    const x = (side < 0 ? 15 : 26) + slide;
+    const w = side * turn > 2 ? 2 : 3;
+    const [gap, fur] = shift > 0 ? [x, x - 1] : [x + w - 1, x + w];
+    scene.drawImage(sheet, headX + x, headY + y, w, 4, left + x + shift, top + y, w, 4);
+    scene.drawImage(sheet, headX + fur, headY + y, 1, 4, left + gap, top + y, 1, 4);
   }
-  scene.globalAlpha = 1;
 }
 
 function tabby(time, dt, moving) {
-  const { x, y, active } = follow(dt, moving);
+  const { x, y, eyeX, active } = follow(dt, moving, kopi.glance());
+  const moodAge = time - petted;
+  const mood = moving && moodAge < 1650 ? "happy" : active ? "alert" : "calm";
+  tail(scene, time, moving, { mood, moodAge });
+
   const bodyX = (Math.round(x * 2) + 2 + (umbrella ? 5 : 0)) * 64;
-  const bodyY = 784 + (Math.round(y) + 1) * 68;
-  const flick = Math.round(2 * Math.sin(time / 420));
-  scene.drawImage(sheet, bodyX, bodyY, 50, 68, 328, 201, 50, 68);
-  scene.drawImage(sheet, bodyX + 50, bodyY, 14, 43, 378, 201, 14, 43);
-  scene.drawImage(sheet, bodyX + 50, bodyY + 43, 14, 25, 378, 244 + flick, 14, 25);
+  const bodyY = bodies + (Math.round(y) + 1) * 68;
+  scene.drawImage(sheet, bodyX, bodyY, 64, 68, 328, 201, 64, 68);
 
   const turn = Math.round(x * 4);
   const nod = Math.round(y * 3);
   const closed = (umbrella && !active) || (moving && time % 4300 > 4120);
   const headX = (turn + 4 + (closed ? 9 : 0)) * 44;
-  const headY = 988 + (nod + 3) * 28;
+  const headY = heads + (nod + 3) * 28;
   scene.drawImage(sheet, headX, headY, 44, 28, 333 + turn, 223 + nod, 44, 28);
+  const shift = Math.max(-1, Math.min(1, Math.round((eyeX - x) * 2.5)));
+  if (shift && !closed) lookAside(turn, nod, shift, headX, headY, 333 + turn, 223 + nod);
 }
 
 function render(time, dt, moving) {
+  now = time;
   advance(dt, moving);
-  track.drawImage(sheet, 0, 0);
-  cityLights(time);
-  passingTrain();
-  scene.drawImage(sheet, 0, 224, 864, 112, 0, 224, 864, 112);
+  sky.back(track, time, moving);
+  stars(track, time, moving);
+  beams.sky(track, time, moving, 1);
+  sky.clouds(track, time, moving);
+  sky.city(track);
+  windows.far(track, time, moving, 1);
+  beams.far(track, time, moving, 1);
+  streets.far(track, time, moving, 1);
+  streets.track(track, time, moving, 1, passingTrain());
+
+  scene.drawImage(sheet, 0, paving, 864, 112, 0, 224, 864, 112);
   scene.drawImage(skyline, 0, 0);
   reflections(time);
-  scene.drawImage(sheet, 0, 336, 864, 336, 0, 0, 864, 336);
-  scene.drawImage(sheet, destination ? 750 : 720, 740, 30, 30, 442, destination ? 158 : 145, 30, 30);
-  kettle(time);
+  scene.drawImage(sheet, 0, 0, 864, 336, 0, 0, 864, 336);
+  scene.drawImage(sheet, destination ? 750 : 720, rails + 68, 30, 30, 442, destination ? 158 : 145, 30, 30);
+  streets.near(scene, time, moving, 1);
+  kopi.draw(scene, time, dt, moving);
   ripples(time);
   if (umbrella) shower(time);
   tabby(time, dt, moving);
 }
 
-sheet.addEventListener("load", () => {
+async function openStation() {
+  sheet.src = "art/footer/layers.webp";
+  skySheet.src = skyArt;
+  kopiSheet.src = kopiArt;
+  try {
+    await Promise.all([sheet, skySheet, kopiSheet].map(image => image.decode()));
+  } catch {
+    return;
+  }
+  sky = createSky(skySheet);
+  streets = createStreets("footer");
+  kopi = createKopi(platform, kopiSheet, () => redraw());
   const redraw = animate(platform, render);
   signal.addEventListener("click", () => {
     dwell = null;
@@ -165,16 +198,17 @@ sheet.addEventListener("load", () => {
   });
   cat.addEventListener("click", () => {
     umbrella = !umbrella;
-    cat.querySelector("span").textContent = umbrella ? "Fold the cat’s umbrella" : "Open the cat’s umbrella";
+    petted = now;
+    cat.setAttribute("aria-label", umbrella ? "Fold the cat’s umbrella" : "Open the cat’s umbrella");
     document.dispatchEvent(new CustomEvent("sound-fx", { detail: "cat" }));
     redraw();
   });
   signal.hidden = false;
   cat.hidden = false;
-});
+}
 
 function loadStation() {
-  if (scene && track) sheet.src = "art/footer/layers.webp";
+  if (scene && track) openStation();
 }
 
 if (poster.complete) loadStation();

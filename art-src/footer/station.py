@@ -1,6 +1,6 @@
-from math import cos, pi, sin
 from random import Random
 
+from kopi import foliage, stall
 from paint import NIGHT, H, Painting, W, rgb
 from passengers import traveler
 
@@ -190,20 +190,6 @@ def bench(p, r):
     p.box(343, 266, 31, 2, "1b1527")
 
 
-def foliage(p, r, x, y, size, palette):
-    for _ in range(size * 2):
-        angle = r.random() * pi * 2
-        d = size * r.random()
-        a = round(x + d * cos(angle))
-        b = round(y + d * sin(angle) * 0.74)
-        color = r.choice(palette[:3])
-        p.oval(a, b, r.randint(2, 7), r.randint(2, 5), color)
-        for _ in range(7):
-            i = a + r.randrange(-6, 7)
-            j = b + r.randrange(-5, 3)
-            p.line(r.choice(palette), i, j, i + r.randint(-4, 4), j + r.randrange(1, 4), width=r.randint(1, 2))
-
-
 def plants(p, r):
     p.box(0, 248, 117, 14, "191429")
     p.wash(0, 262, 114, 54, "3c283e", "101225")
@@ -222,163 +208,6 @@ def plants(p, r):
         p.box(x, y, r.randrange(1, 6), 1, "413050")
     for x in range(0, 113, 18):
         foliage(p, r, x, 313, r.randint(10, 24), ["0a0d20", "0d1428", "111c2e", "222746", "34315b"])
-
-
-def kopi(p, r):
-    p.light(749, 171, 164, 159, "ff8c48", 0.6)
-    p.oval(761, 291, 129, 12, (11, 12, 29, 200))
-    p.box(696, 142, 168, 131, "2a132a")
-    p.wash(701, 146, 163, 84, "73354c", "eb7641")
-    p.box(713, 155, 114, 26, "e39753")
-    p.box(715, 157, 109, 22, "a43839")
-    for x in range(718, 824, 12):
-        p.box(x, 158, 10, 20, r.choice(["914036", "882f39", "6d3537"]))
-        for y in range(162, 179, 4):
-            p.box(x + 1, y, r.randint(4, 8), 1, "f0914c")
-    p.box(698, 181, 160, 3, "56243a")
-    p.box(699, 181, 160, 1, "ffba6c")
-    for x in range(752, 806, 12):
-        for j in range(3):
-            y = 186 + 12 * j
-            c = r.choice(["e65634", "ee8a37", "488588", "933850"])
-            p.box(x, y, 10, 12, "673240")
-            p.box(x, y, 9, 11, c)
-            p.box(x, y, 9, 2, "ffcf89")
-            p.box(x + 1, y + 6, 7, 3, "feaf59")
-            p.oval(x + 4, y + 5, 2, 2, "ffe39a")
-            p.box(x + 7, y + 3, 1, 6, "a74741")
-    for x in [693, 733, 810]:
-        p.box(x, 128, 8, 99, "4b2036")
-        p.box(x, 128, 2, 99, "bb5442")
-        p.box(x + 6, 129, 1, 91, "812f36")
-        p.box(x, 155, 1, 61, "ffab52")
-    for y in range(223, 282, 9):
-        p.box(676, y, 188, 9, "321633")
-        p.wash(678, y, 186, 7, "733143", "4b1f38")
-        for _ in range(19):
-            p.box(
-                r.randint(679, 854),
-                y + r.randint(1, 6),
-                r.randint(2, 15),
-                1,
-                r.choice(["592137", "391836", "8a3544"]),
-            )
-    for x in [688, 757, 821]:
-        p.box(x, 224, 8, 60, "31172e")
-        p.box(x, 224, 2, 58, "984346")
-    p.box(671, 218, 193, 11, "351832")
-    p.box(668, 219, 196, 3, "a8443a")
-    p.box(667, 216, 197, 3, "ff934f")
-    p.box(667, 216, 197, 1, "ffdb84")
-    p.box(668, 218, 196, 1, "f05c36")
-    for x in [681, 692, 705]:
-        p.box(x, 203, 9, 13, "944043")
-        p.box(x + 1, 202, 7, 13, "ebb875")
-        p.box(x + 1, 206, 6, 8, r.choice(["cd542e", "80545a", "a34731"]))
-        p.box(x + 2, 203, 1, 10, "ffdf96")
-        p.box(x + 5, 208, 2, 4, "f5894c")
-        p.box(x, 201, 9, 2, "e36737")
-        p.box(x, 201, 8, 1, "ffbc63")
-    p.oval(739, 198, 10, 13, "6a3341")
-    p.oval(739, 198, 8, 11, "ed8d4e")
-    p.shape("38213a", 730, 200, 719, 195, 723, 205, 730, 210)
-    p.line("ffab59", 731, 201, 723, 196, 718, 195)
-    p.line("ffd281", 730, 196, 730, 192, 735, 186, 742, 186)
-    p.oval(739, 206, 13, 10, "422b3f")
-    p.oval(737, 205, 10, 9, "7e5058")
-    p.oval(735, 205, 7, 8, "df8c65")
-    p.box(731, 201, 2, 8, "ffc278")
-    p.box(729, 201, 1, 6, "fff1ac")
-    p.box(742, 206, 6, 5, "52384e")
-    p.box(729, 195, 19, 3, "642d3c")
-    p.box(735, 192, 6, 3, "54233b")
-    p.box(730, 196, 14, 1, "ffb063")
-    p.box(726, 212, 26, 4, "2c1831")
-    p.box(734, 212, 12, 2, "e54936")
-    p.box(737, 212, 5, 1, "ffbf62")
-    for x, y, color in [(761, 203, "09726b"), (774, 207, "c84032"), (786, 196, "21666d")]:
-        p.box(x, y, 10, 216 - y, "451a32")
-        p.box(x + 1, y, 8, 214 - y, color)
-        p.box(x + 2, y, 2, 213 - y, "feca75")
-        p.box(x, y - 1, 10, 2, "ffc675")
-        p.box(x + 2, y - 3, 6, 2, "7a2435")
-        p.box(x + 8, y + 1, 1, 214 - y, "833737")
-    p.box(797, 183, 55, 33, "411a35")
-    p.box(799, 186, 51, 27, "f87231")
-    p.box(800, 187, 48, 23, "ffc968")
-    for y in (194, 203, 211):
-        for x in range(804, 848, 9):
-            p.oval(x, y - 3, 4, 3, r.choice(["df793f", "c26437", "ad4841", "e98436"]))
-            p.box(x - 2, y - 5, 4, 1, "ffdb89")
-        p.box(800, y, 49, 1, "97364a")
-    p.box(822, 184, 3, 30, "6c2641")
-    p.box(801, 187, 1, 21, "fff0a0")
-    p.box(659, 131, 205, 10, "7a273a")
-    p.shape("39192e", 657, 130, 699, 81, 864, 81, 864, 132)
-    for x in range(657, 864, 19):
-        a = round(x + (863 - x) * 0.21)
-        b = round(x + 19 + (844 - x) * 0.21)
-        red = (x - 657) % 38 == 0
-        c, edge, trim = ("b8333a", "fc6141", "f54b38") if red else ("f69f54", "ffffb1", "ffca6f")
-        p.shape(c, x, 132, a, 83, b, 83, x + 18, 132)
-        p.line(edge, a, 85, x, 131, width=2)
-        p.box(x, 132, 19, 10, c)
-        p.oval(x + 9, 141, 9, 6, c)
-        p.box(x, 131, 19, 3, trim)
-        p.line("692237", x, 133, x, 142, x + 4, 146, x + 12, 147, x + 17, 144, x + 18, 142)
-    p.box(697, 77, 167, 10, "381831")
-    p.box(696, 79, 168, 2, "8c314c")
-    p.box(698, 82, 166, 1, "ed7158")
-    p.box(713, 90, 109, 37, "421e34")
-    p.box(714, 91, 107, 35, "f27042")
-    p.box(715, 92, 105, 33, "842436")
-    p.box(718, 94, 99, 29, "ffbd68")
-    p.wash(719, 95, 97, 27, "fff1a3", "ffb765")
-    p.letters(758, 102, "KOPI", "8f2530", 2)
-    p.oval(737, 116, 12, 2, "c54634")
-    p.oval(746, 109, 5, 4, "98252e")
-    p.oval(746, 109, 3, 2, "ffd973")
-    p.shape("962336", 728, 105, 746, 105, 744, 113, 741, 115, 732, 115, 729, 112)
-    p.box(730, 106, 14, 1, "df4940")
-    for x in [732, 737, 742]:
-        p.line("ba4637", x, 103, x - 1, 101, x + 1, 98)
-    p.light(765, 108, 88, 33, "fff06c", 0.23)
-    for x in [693, 808]:
-        p.box(x, 146, 2, 11, "2f2335")
-        p.shape("822c32", x - 8, 164, x - 3, 157, x + 3, 157, x + 8, 164)
-        p.oval(x, 165, 8, 2, "ffba63")
-        p.light(x, 168, 44, 58, "ffb33a", 0.84)
-        p.oval(x, 167, 4, 4, "fff5b0")
-        p.box(x - 2, 166, 5, 3, "fffbd3")
-    for x in [708, 789]:
-        p.oval(x, 274, 23, 23, "1d142a")
-        p.oval(x, 274, 20, 20, "823e4f")
-        p.oval(x, 274, 19, 19, "25162b")
-        for i in range(16):
-            angle = i * pi / 8
-            p.line("65324a", x, 274, x + round(cos(angle) * 19), 274 + round(sin(angle) * 19))
-        p.oval(x, 274, 5, 5, "371b31")
-        p.oval(x, 274, 3, 3, "a65045")
-        p.oval(x, 274, 2, 2, "421e33")
-    p.box(690, 231, 163, 2, "401d31")
-    for x in [642, 752]:
-        p.oval(x, 292, 18, 3, "18152c")
-        for dx in [-1, 1]:
-            p.line("2a192f", x + dx * 8, 255, x + dx * 13, 291, width=5)
-            p.line("954045", x + dx * 8, 255, x + dx * 13, 290)
-        p.box(x - 9, 277, 19, 4, "34152e")
-        p.box(x - 10, 277, 21, 1, "c55c4a")
-        p.box(x - 15, 254, 31, 7, "561f36")
-        p.oval(x, 254, 16, 3, "fb7746")
-        p.box(x - 14, 254, 29, 1, "ffa850")
-        p.box(x - 13, 257, 26, 1, "ac353c")
-    p.box(854, 71, 10, 233, "1a1227")
-    for x, y in [(842, 17), (805, 39), (761, 52), (804, 64), (849, 98), (858, 122), (848, 283), (812, 310)]:
-        foliage(p, r, x, y, r.randint(30, 50), ["111129", "191631", "242043", "3a2852", "603454"])
-    for x, y in [(816, 68), (855, 143), (836, 238), (823, 272), (853, 292)]:
-        foliage(p, r, x, y, r.randrange(14, 25), ["151831", "26233b", "284253", "3f6958", "a48963"])
-    for x, y in [(842, 243), (821, 285), (848, 260), (832, 62)]:
-        foliage(p, r, x, y, r.randint(6, 10), ["712849", "972940", "cd3b43", "e66855", "ffa86a"])
 
 
 def signal(p):
@@ -415,7 +244,7 @@ def platform():
     traveler(p)
     bench(p, r)
     plants(p, r)
-    kopi(p, r)
+    stall(p, r)
     border = Painting()
     for y in range(43):
         alpha = round(255 * (1 - y / 42) ** 1.7)

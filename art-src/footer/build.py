@@ -2,8 +2,9 @@ from math import sin
 from pathlib import Path
 from random import Random
 
+import kopi
+import sky
 from commuter import train
-from night import background
 from paint import H, W
 from passengers import cat_body, cat_head
 from PIL import Image
@@ -11,7 +12,7 @@ from station import lamp, paving, platform
 
 
 def compose():
-    city = background()
+    city = sky.background()
     paving(city, Random(13))
     near = platform()
     cars = train()
@@ -26,16 +27,19 @@ def compose():
         frame.alpha_composite(row, (dx, y))
     frame.alpha_composite(near.image)
     frame.alpha_composite(lamp(False).image, (442, 145))
+    kopi.vendor(frame)
+    frame.alpha_composite(Image.open(Path(__file__).with_name("tail.png")))
     frame.alpha_composite(cat_body(0, 0, False), (328, 201))
     frame.alpha_composite(cat_head(0, 0, False), (333, 223))
-    bodies = H * 2 + 112
+    rails = H + 112
+    bodies = rails + 112
     heads = bodies + 3 * 68
     layers = Image.new("RGBA", (W, heads + 7 * 28))
-    layers.paste(city.image, (0, 0))
-    layers.paste(near.image, (0, H))
-    layers.paste(cars.image, (0, 2 * H))
-    layers.paste(lamp(False).image, (720, 2 * H + 68))
-    layers.paste(lamp(True).image, (750, 2 * H + 68))
+    layers.paste(near.image, (0, 0))
+    layers.paste(city.image.crop((0, H - 112, W, H)), (0, H))
+    layers.paste(cars.image, (0, rails))
+    layers.paste(lamp(False).image, (720, rails + 68))
+    layers.paste(lamp(True).image, (750, rails + 68))
     for pitch in range(-1, 2):
         for lean in range(-2, 3):
             for raining in (False, True):
@@ -52,6 +56,8 @@ def compose():
 if __name__ == "__main__":
     folder = Path(__file__).resolve().parents[2] / "public/art/footer"
     folder.mkdir(parents=True, exist_ok=True)
-    still, atlas = compose()
+    still, layers = compose()
     still.save(folder / "cikini.webp", lossless=True)
-    atlas.save(folder / "layers.webp", lossless=True)
+    layers.save(folder / "layers.webp", lossless=True)
+    sky.atlas().save(folder / "sky.webp", lossless=True)
+    kopi.atlas().save(folder / "kopi.webp", lossless=True)

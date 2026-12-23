@@ -1,5 +1,9 @@
+import { createBeams } from "./city-beams.js";
+import { createStreets } from "./city-streets.js";
+import { createWindows } from "./city-windows.js";
+import { catArt, createCat } from "./hero-cat.js";
 import { animate } from "./motion.js";
-import { trackPointer } from "./gaze.js";
+import { createStars, shine } from "./stars.js";
 
 const home = document.querySelector("#home");
 const canvas = home.querySelector("canvas");
@@ -14,14 +18,11 @@ const status = home.querySelector("[role=status]");
 const ctx = canvas.getContext("2d");
 const { width, height } = canvas;
 const center = 720;
-const sprites = 6 * height;
-const bodies = sprites + 18;
-const heads = bodies + 9 * 76;
 const { round, sin, cos, floor, min, max } = Math;
 
-async function atlas(name) {
+async function load(art) {
   const image = new Image();
-  image.src = `art/hero/${name}.webp`;
+  image.src = art;
   await image.decode();
   return image;
 }
@@ -29,13 +30,6 @@ async function atlas(name) {
 function pixel(x, y, color, w = 1, h = 1) {
   ctx.fillStyle = color;
   ctx.fillRect(round(x), round(y), w, h);
-}
-
-function shine(x, y, size) {
-  pixel(x, y - size - 1, "#ffd787", 1, 2 * size + 3);
-  pixel(x - size, y, "#ffd787", 2 * size + 1);
-  pixel(x - 1, y - 1, "#fff5d9", 3, 3);
-  pixel(x, y - 2, "#ffffff", 1, 5);
 }
 
 function meteor(x, y, phase) {
@@ -49,18 +43,11 @@ function meteor(x, y, phase) {
     if (i % 6 === 0) pixel(x - t * 2 + 2, y + t + 4, "#fff7e6");
   }
   ctx.globalAlpha = min(1, (1 - phase) * 3);
-  shine(x - head * 2, y + head, 1);
+  shine(ctx, x - head * 2, y + head);
   ctx.globalAlpha = 1;
 }
 
-function stars(time, wishAge, moving) {
-  const twinkle = cos(time / 475);
-  shine(center - 60, 72, round(4 + twinkle));
-  for (const [x, y] of [[-203, 39], [-127, 61], [-42, 51], [43, 72], [173, 48]]) {
-    ctx.globalAlpha = max(0, cos(time / 660 + x));
-    shine(center + x, y, 1);
-  }
-  ctx.globalAlpha = 1;
+function meteors(time, wishAge, moving) {
   if (wishAge < 2300) {
     const phase = moving ? wishAge / 1450 : .51;
     meteor(center + 103, 3, phase);
@@ -71,7 +58,8 @@ function stars(time, wishAge, moving) {
   }
 }
 
-function birds(time) {
+function birds(time, entrance) {
+  ctx.globalAlpha = entrance;
   const flock = 201 - ((time / 67 + 152) % 473);
   for (const [dx, dy] of [[0, 0], [8, -5], [17, -10], [14, 3], [24, 7]]) {
     const x = center + flock + dx;
@@ -82,92 +70,56 @@ function birds(time) {
     }
     pixel(x, y, "#361b3b", 2);
   }
-}
-
-function heart(x, y) {
-  for (const [row, offset] of [2, 1, 0, 0, 0, 1, 2, 3, 4, 5].entries()) {
-    pixel(x + offset, y + row, "#42132c", 11 - offset * 2);
-    if (row && row < 9) pixel(x + offset + 1, y + row, "#ff4562", 9 - offset * 2);
-  }
-  pixel(x + 4, y, "#42132c", 3);
-  pixel(x + 5, y + 1, "#42132c");
-  pixel(x + 2, y + 2, "#fff1b8", 2);
-}
-
-function companion(image, time, age, moving, gaze) {
-  const frame = floor(time / 196) % 12;
-  const blink = time % 3910 > 3770;
-  const happy = age < 1950;
-  if (gaze.active && !happy) {
-    const turn = round(gaze.x * 2);
-    const tilt = round(gaze.y * 2);
-    const face = (tilt + 2) * 5 + turn + 2;
-    const bob = round(sin(frame * Math.PI / 6));
-    const x = center + 33 + round(gaze.x * 4);
-    const y = 248 + min(1, tilt) + bob;
-    ctx.drawImage(image, frame * 72, bodies + (6 + turn) * 76, 72, 76, center + 32, 247, 72, 76);
-    ctx.drawImage(image, face * 40, heads + (blink ? 40 : 0), 40, 40, x, y, 40, 40);
-    return;
-  }
-  const curious = cat.matches(":focus-visible") || age < 2420 || time % 10900 > 9400;
-  const pose = happy ? 3 : curious ? 2 : blink ? 1 : 0;
-  ctx.drawImage(image, frame * 72, bodies + pose * 76, 72, 76, center + 32, 247, 72, 76);
-  if (!happy) return;
-  for (let i = 0; i < 3; i++) {
-    const rise = moving ? (age - 235 * i) / 1430 : .45 - Math.abs(i - 1) * .21;
-    if (rise < 0 || rise > 1) continue;
-    ctx.globalAlpha = min(1, (1 - rise) * 4);
-    heart(center + 33 + i * 15 + 3 * sin(i * 2 + rise), 245 - rise * 34);
-  }
   ctx.globalAlpha = 1;
 }
 
-function lights(time, night) {
-  for (const [x, y] of [[-94, 99], [-71, 135], [45, 141], [85, 99]]) {
-    ctx.globalAlpha = max(0, sin(time / 433 + x));
-    pixel(center + x - 1, y, "#ff394d", 3);
-    pixel(center + x, y - 1, "#ff394d", 1, 3);
-    pixel(center + x, y, "#fffba8");
-  }
+function glitter(time, night, entrance) {
   for (let i = 0; i < 93; i++) {
     const y = 247 + (i * 47) % 80;
     const x = round((y - 198) / 3 * sin(i * 41) + 3 * sin(i + time / 692));
-    ctx.globalAlpha = .87 * max(0, cos(time / (330 + i) + i)) ** 2;
+    ctx.globalAlpha = .87 * entrance * max(0, cos(time / (330 + i) + i)) ** 2;
     pixel(center + x, y, night ? "#a5eeff" : "#ffda78", 1 + i % 6);
   }
   ctx.globalAlpha = 1;
 }
 
-function commuter(image, time) {
-  const leftBank = -180;
-  const rightBank = 120;
-  const length = 200;
-  const travel = rightBank - leftBank + length;
-  const nose = center + leftBank + (floor(time / 32) + 232) % travel;
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(center + leftBank, 218, rightBank - leftBank, 14);
-  ctx.clip();
-  ctx.drawImage(image, 0, sprites, length, 14, nose - length, 218, length, 14);
-  ctx.restore();
-}
-
-function play(day, evening) {
+function play(day, evening, sheet) {
   let time = 0;
   let isNight = false;
   let dark = 0;
   let lastPet = -Infinity;
   let lastWish = -Infinity;
-  const follow = trackPointer(cat);
+  const stars = createStars("hero");
+  const beams = createBeams("hero");
+  const windows = createWindows("hero");
+  const streets = createStreets("hero");
+  const companion = createCat(sheet, cat);
 
-  function layer(index, top, bottom, dx = 0, dy = 0) {
-    const slice = [0, index * height + top, width, bottom - top, round(dx), top + round(dy), width, bottom - top];
-    if (dark < 1) ctx.drawImage(day, ...slice);
+  function print(y, w, h, dx, dy) {
+    if (dark < 1) ctx.drawImage(day, 0, y, w, h, dx, dy, w, h);
     if (dark > 0) {
       ctx.globalAlpha = dark;
-      ctx.drawImage(evening, ...slice);
+      ctx.drawImage(evening, 0, y, w, h, dx, dy, w, h);
       ctx.globalAlpha = 1;
     }
+  }
+
+  function layer(index, top, bottom, dx = 0, dy = 0) {
+    print(index * height + top, width, bottom - top, round(dx), top + dy);
+  }
+
+  function commuter() {
+    const leftBank = -180;
+    const rightBank = 120;
+    const length = 200;
+    const travel = rightBank - leftBank + length;
+    const nose = center + leftBank + (floor(time / 32) + 232) % travel;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(center + leftBank, 218, rightBank - leftBank, 14);
+    ctx.clip();
+    print(6 * height, length, 14, nose - length, 218);
+    ctx.restore();
   }
 
   function render(now, dt, moving) {
@@ -175,30 +127,41 @@ function play(day, evening) {
     const target = Number(isNight);
     const step = dt / 850;
     dark = moving ? max(dark - step, min(dark + step, target)) : target;
-    const image = dark > .5 ? evening : day;
+    const entrance = moving ? min(1, time / 1200) : 1;
     const scroll = moving ? max(0, -home.getBoundingClientRect().top / home.offsetHeight) : 0;
     const pan = round(scroll * 34);
+    const sink = round(scroll * 8);
 
     pixel(0, 0, "#0c0d18", width, height);
     ctx.save();
     ctx.translate(0, pan);
     layer(0, 0, 254);
-    stars(time, time - lastWish, moving);
+    stars(ctx, time, moving, dark);
+    meteors(time, time - lastWish, moving);
+    beams.sky(ctx, time, moving, dark);
     layer(1, 0, 193, 11 * sin(time / 12550));
-    birds(time);
+    birds(time, entrance);
     ctx.restore();
 
     ctx.save();
     ctx.translate(0, round(scroll * 17));
     layer(2, 90, 348);
-    lights(time, dark > .5);
-    commuter(image, time);
+    windows.far(ctx, time, moving, dark);
+    beams.far(ctx, time, moving, dark * .55);
+    glitter(time, dark > .5, entrance);
+    streets.far(ctx, time, moving, dark);
+    commuter();
     layer(3, 210, 268);
     ctx.restore();
 
-    layer(4, 95, height, 0, scroll * 8);
+    layer(4, 95, height, 0, sink);
+    ctx.save();
+    ctx.translate(0, sink);
+    windows.near(ctx, time, moving, dark);
+    streets.near(ctx, time, moving, dark);
+    ctx.restore();
     layer(5, 0, height);
-    companion(image, time, time - lastPet, moving, follow(dt, moving));
+    companion(ctx, { time, dt, moving, night: dark, petAge: time - lastPet, wishAge: time - lastWish });
 
     sun.style.top = `${(145 + pan) / height * 100}%`;
     wish.style.top = `${(72 + pan) / height * 100}%`;
@@ -232,8 +195,8 @@ function play(day, evening) {
 }
 
 if (ctx) {
-  const images = await Promise.allSettled([atlas("sunset"), atlas("night")]);
+  const images = await Promise.allSettled(["art/hero/sunset.webp", "art/hero/night.webp", catArt].map(load));
   if (images.every(image => image.status === "fulfilled")) {
-    play(images[0].value, images[1].value);
+    play(...images.map(image => image.value));
   }
 }
