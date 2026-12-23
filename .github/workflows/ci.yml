@@ -70,6 +70,9 @@ jobs:
             exit 0
           fi
 
+      - name: Simulate changes job failure
+        run: exit 1
+
   build:
     # The check context was "Build / Lint and Build" when a reusable workflow
     # job was skipped, GitHub reports only the caller's job name ("Build"), so
