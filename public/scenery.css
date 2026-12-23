@@ -1,0 +1,169 @@
+/* The world behind the chapters. The art is 720 pixels wide, one screen from 720px up. */
+:root {
+  --px: max(1px, 100vw / 720);
+}
+
+#main { overflow-x: clip; }
+.chapters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+#dusk, #projects { grid-area: 1 / 1; }
+#strait, #homelab { grid-area: 2 / 1; }
+#wall, #agents { grid-area: 3 / 1; }
+#night, #about { grid-area: 4 / 1; }
+
+#projects { padding-bottom: calc(158 * var(--px)); }
+#homelab { padding-bottom: calc(200 * var(--px)); }
+#agents { padding-bottom: calc(122 * var(--px)); }
+#about { padding-bottom: max(140px, 78 * var(--px)); }
+
+.scenery {
+  --view: .5;
+  --stars: none;
+  --risers: none;
+  --photo: 50% calc(100% - 330px);
+  --wide: calc(720 * var(--px)) auto;
+  position: relative;
+  z-index: -1;
+  overflow: clip;
+  margin-inline: calc(-1 * var(--content-start)) calc(-1 * var(--gutter));
+  background-color: var(--bg);
+  background-position-x: calc(var(--view) * 100%);
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+.scenery canvas {
+  position: absolute;
+  left: calc((100% - 720 * var(--px)) * var(--view));
+  bottom: 0;
+  width: calc(720 * var(--px));
+}
+
+.scenery .festoon {
+  top: 0;
+  bottom: auto;
+}
+
+#dusk {
+  --view: .62;
+  background-image:
+    url("art/scenery/dusk.webp"),
+    url("art/scenery/clouds.webp"),
+    linear-gradient(var(--bg), #181029 90px, #22153a 50%, #2a1840 80%);
+  background-position-y: bottom, 40px, top;
+  background-size: var(--wide), var(--wide), 100%;
+}
+
+#strait {
+  background-image:
+    url("art/scenery/strait.webp"),
+    linear-gradient(var(--bg), #0c0d1800 120px),
+    var(--stars),
+    url("art/scenery/haze.webp"),
+    linear-gradient(var(--bg), #0f1430 140px, #141b42 60%, #1b2450 80%);
+  background-position-y: bottom, top, top, top, top;
+  background-repeat: no-repeat, no-repeat, repeat-y, repeat-y, no-repeat;
+  background-size: var(--wide), 100%, var(--wide), var(--wide), 100%;
+}
+
+#wall {
+  background-image:
+    url("art/scenery/girder.webp"),
+    url("art/scenery/bench.webp"),
+    var(--risers),
+    radial-gradient(ellipse 60% 46% at 62% 44%, #ff9a5a1c, transparent),
+    linear-gradient(#0c0d1800, #0c0d1859 50%, #0c0d1800),
+    url("art/scenery/bricks.webp");
+  background-position-y: top, bottom, 22px, top, top, top;
+  background-repeat: no-repeat, no-repeat, repeat-y, no-repeat, no-repeat, repeat;
+  background-size: var(--wide), var(--wide), var(--wide), 100%, 100%, calc(240 * var(--px)) auto;
+}
+
+#night {
+  background-image:
+    url("art/scenery/festoon.webp"),
+    url("art/scenery/constellation.webp"),
+    linear-gradient(var(--bg), #0c0d1800 120px, #0c0d1800 calc(100% - 120px), var(--bg)),
+    var(--stars),
+    url("art/scenery/haze.webp"),
+    radial-gradient(ellipse 480px 300px at var(--photo), #ffb06a2b, transparent),
+    linear-gradient(var(--bg), #0e1230 60%, var(--bg));
+  background-position-y: top, bottom, top, top, top, top, top;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat-y, repeat-y, no-repeat, no-repeat;
+  background-size: var(--wide), var(--wide), 100%, var(--wide), var(--wide), 100%, 100%;
+}
+
+/* Each artwork dissolves into its surroundings, and lights them a little. */
+.bench-scene::before, .lab-cutaway::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -14%;
+  background: radial-gradient(closest-side, var(--spill), transparent);
+  pointer-events: none;
+}
+
+.bench-scene { --spill: #ff9a5a52; }
+.lab-cutaway { --spill: #ff8f5a47; }
+
+.bench-scene > :is(img, canvas) {
+  mask: url("art/scenery/edge-projects.webp") 0 0 / 100% 100%;
+}
+
+.lab-cutaway > :is(img, canvas) {
+  mask: url("art/scenery/edge-lab.webp") 0 0 / 100% 100%;
+}
+
+.agents-world > :is(img, canvas) {
+  mask: url("art/scenery/edge-agents.webp") 0 0 / 100% 100%;
+}
+
+.agents-stage { background: none; }
+
+/* Here the workshop pans inside its stage, so the stage needs the soft sides. */
+@container (width < 648px) {
+  .agents-stage {
+    --edge: url("art/scenery/edge-agents.webp");
+    mask: var(--edge) left / auto 100%, var(--edge) right / auto 100%;
+    mask-composite: intersect;
+  }
+}
+
+.about-desk::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: url("art/about/desk.webp") center / cover;
+}
+
+.about-desk::before, .about-desk::after {
+  mask: url("art/scenery/edge-about.webp") 0 0 / 100% 100%;
+}
+
+/* Rules sit on the scenery instead of on a flat colour. */
+#projects, #homelab { --line: #fff3de26; }
+
+/* The heading hangs below the lamps here, and beside them on wider screens. */
+@media (width < 1100px) {
+  #agents { padding-top: calc(66 * var(--px)); }
+}
+
+@media (width >= 1100px) {
+  .scenery {
+    --risers: url("art/scenery/risers.webp");
+    --stars: url("art/scenery/stars.webp");
+    --photo: 77% 46%;
+  }
+
+  .scenery::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, #0c0d18c4, #0c0d18b8 calc(var(--content-start) - 6rem), transparent calc(var(--content-start) + 2rem));
+  }
+}

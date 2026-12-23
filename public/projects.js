@@ -1,3 +1,4 @@
+import { createKeyboard } from "./hyprstroke.js";
 import { animate } from "./motion.js";
 
 const scene = document.querySelector("#project-scene");
@@ -34,62 +35,6 @@ function glints(time, points) {
     const glow = Math.sin(time / 480 + i * 8);
     if (glow > .45) spark(x, y, Math.round(glow * 2), "#ffe8a2");
   });
-}
-
-const letters = {
-  C: [7, 4, 4, 4, 7], T: [7, 2, 2, 2, 2], R: [6, 5, 6, 5, 5], L: [4, 4, 4, 4, 7],
-  V: [5, 5, 5, 5, 2], Z: [7, 1, 2, 4, 7], S: [7, 4, 7, 1, 7], F: [7, 4, 6, 4, 4],
-};
-
-function overlay(x, y, text, color) {
-  const w = 8 * text.length + 8;
-  block(x - 1, y + 1, w + 2, 21, "#211330");
-  block(x, y - 1, w, 24, "#211330");
-  block(x, y + 2, w, 19, "#a46575");
-  block(x, y, w, 18, color);
-  block(x + 1, y, w - 2, 1, "#fff9d8");
-  [...text].forEach((letter, index) => {
-    letters[letter].forEach((row, j) => {
-      for (let i = 0; i < 3; i++) {
-        if (row & (4 >> i)) block(x + 5 + index * 8 + i * 2, y + 4 + j * 2, 2, 2, "#211330");
-      }
-    });
-  });
-}
-
-const shortcuts = [["C", 110, 145], ["V", 122, 142], ["Z", 86, 149], ["S", 85, 138], ["F", 109, 134]];
-
-function keyboard(time, age, step) {
-  const [key, x, y] = shortcuts[step % shortcuts.length];
-  const pressing = age > 130;
-  overlay(103, age < 130 ? 28 : 25, "CTRL", "#fff3cc");
-  if (pressing) {
-    spark(150, 34, 3, "#fff4c9");
-    overlay(158, age < 320 ? 28 : 25, key, "#ffb374");
-  }
-  for (const [u, v] of pressing ? [[68, 164], [x, y]] : [[68, 164]]) {
-    for (let j = -3; j <= 3; j++) {
-      block(u - 4 + j * .7, v + j, 8, 1, "#ffb435cd");
-    }
-    block(u - 5, v - 3, 7, 1, "#fff898");
-    block(u - 2, v + 3, 8, 1, "#fff3bb");
-    spark(u, v, 1, "#fffbd6");
-  }
-  if (age < 800 && pressing) {
-    const r = (age - 130) / 26;
-    for (let i = 0; i < 8; i++) {
-      spark(x + Math.cos(i * .785) * r, y + Math.sin(i * .785) * r, r > 16 ? 0 : 1, "#ffe38a");
-    }
-  }
-  for (let i = 0; i < 26; i++) {
-    const drift = Math.sin(time / 370 + i * .36);
-    ctx.globalAlpha = .48 * (1 - i / 26);
-    block(13 + drift * 3, 87 - i, 2, 1, "#fff0ca");
-    block(21 - drift * 2, 86 - i, 1, 1, "#fff0ca");
-  }
-  ctx.globalAlpha = 1;
-  blink(244, 57, time + 1420);
-  glints(time, [[243, 15], [39, 121], [177, 150], [22, 21], [261, 136], [105, 61]]);
 }
 
 const cable = [];
@@ -186,8 +131,12 @@ function mailbox(time, age, step) {
   glints(time, [[34, 30], [91, 25], [116, 60], [253, 39], [66, 64]]);
 }
 
+const art = name => Object.assign(new Image(), { src: `art/projects/${name}.webp` });
+const sheets = [art("hypr-keys"), art("hypr-cat")];
+const keyboard = ctx && createKeyboard(scene, sheets, { ctx, block, spark, glints });
+
 const previews = [
-  { draw: keyboard, label: "Try a shortcut", sound: "select", result: n => `Ctrl + ${shortcuts[n % shortcuts.length][0]}` },
+  {},
   { draw: network, label: "Trace a packet", sound: "packet", result: n => n % 2 ? "Packet reached the server." : "Packet returned to the tester." },
   { draw: mailbox, label: "Post a note", sound: "select", result: n => `Notes in the box: ${n}.` },
 ];
@@ -222,7 +171,8 @@ function pixelWipe(progress) {
 function render(time, dt, moving) {
   age = moving ? age + dt : Infinity;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  previews[active].draw(time, age, step);
+  if (active) previews[active].draw(time, age, step);
+  else keyboard.draw(time, dt, moving);
   wipe = moving ? Math.min(1, wipe + dt / 280) : 1;
   if (wipe < 1) pixelWipe(wipe);
 }
@@ -241,7 +191,9 @@ async function enableWorkbench() {
     pick.style.visibility = "hidden";
     pick.hidden = false;
   }
-  const available = await Promise.all(images.map(img => img.decode().then(() => true, () => false)));
+  const loaded = img => img.decode().then(() => true, () => false);
+  const [available, [keysReady]] = await Promise.all([images, sheets].map(set => Promise.all(set.map(loaded))));
+  available[0] &&= keysReady;
   const first = available.indexOf(true);
   if (first === -1) {
     scene.hidden = true;
@@ -249,6 +201,7 @@ async function enableWorkbench() {
   }
 
   const redraw = animate(scene, render);
+  keyboard.start(redraw);
 
   function interact() {
     wipe = 1;
@@ -267,25 +220,27 @@ async function enableWorkbench() {
       pick.setAttribute("aria-pressed", String(active === i));
       images[i].hidden = active !== i;
     });
-    play.querySelector("span span").textContent = previews[index].label;
+    keyboard.field.hidden = index > 0;
+    play.hidden = !index;
+    if (index) play.querySelector("span span").textContent = previews[index].label;
     redraw();
   }
 
   select(first);
   play.addEventListener("click", interact);
-  play.hidden = false;
   picks.forEach((pick, i) => {
     if (!available[i]) return;
     pick.style.removeProperty("visibility");
     pick.addEventListener("click", event => {
-      if (active === i) interact();
+      if (active === i && i) interact();
+      else if (active === i) keyboard.field.focus({ preventScroll: true });
       else {
         startWipe();
         select(i);
         status.textContent = images[i].alt;
         sound("select");
       }
-      if (!event.detail) play.focus({ preventScroll: true });
+      if (!event.detail) (i ? play : keyboard.field).focus({ preventScroll: true });
       scene.scrollIntoView({ block: "nearest" });
     });
   });

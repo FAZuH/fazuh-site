@@ -1,205 +1,25 @@
-import itertools
-from math import pi, sin
+from math import hypot
 from random import Random
 
-from paint import NIGHT, Painting, W, mix
+from paint import Painting, W, mix
 
 
-def cloud(p, r, points, shadow, light, edge):
-    horizon = max(y for x, y in points)
-    ridge = []
-    for (x0, y0), (x1, y1) in itertools.pairwise(points):
-        for x in range(x0, x1):
-            u = (x - x0) / (x1 - x0)
-            y = round(y0 + (y1 - y0) * u - sin(pi * u) * min(3, (x1 - x0) / 4))
-            ridge.append((x, y))
-            t = (horizon - y) / 24
-            for j in range(y, horizon + 1):
-                color = mix(shadow, light, min(1, 0.5 * t + (j - y) / 35))
-                p.dot(x, j, color)
-            if r.random() < 0.75:
-                p.dot(x, y, mix(light, edge, r.random()))
-    for x, y in ridge[::3]:
-        if horizon - y > 4:
-            depth = r.randint(2, horizon - y - 1)
-            p.box(x, y + depth, r.randint(1, min(depth * 2, 14)), 1, mix(shadow, light, r.random()))
-    for _ in range(13):
-        x, y = r.choice(ridge)
-        if horizon - y > 2:
-            p.box(x - r.randint(0, 10), r.randint(y, horizon), r.randint(3, 21), 1, light)
+def glaze(under, color, strength):
+    *tone, alpha = under
+    cover = strength + alpha / 255 * (1 - strength)
+    return (*mix(tone, color, strength / cover), round(255 * cover))
 
 
-def sky(p, r):
-    tones = [
-        (0, NIGHT),
-        (15, NIGHT),
-        (50, "181939"),
-        (78, "2a3066"),
-        (111, "655099"),
-        (135, "b2649c"),
-        (161, "fe967e"),
-        (184, "ffcf92"),
-        (203, "cd6483"),
-    ]
-    for (y0, a), (y1, b) in itertools.pairwise(tones):
-        p.wash(0, y0, W, y1 - y0 + 1, a, b)
-    p.light(446, 86, 217, 80, "437cc1", 0.5)
-    p.light(449, 66, 93, 74, "61affc", 0.61)
-    p.light(408, 142, 116, 48, "fa6e92", 0.59)
-    for _ in range(840):
-        x, y = r.randrange(W), r.randrange(18, 124)
-        if r.random() < 0.27:
-            p.dot(x, y, r.choice(["5d6186", "8ea1cf", "a7c7ed", "eec9c5"]))
-        else:
-            p.dot(x, y, mix(p.image.getpixel((x, y)), "9fb0ef", r.random() * 0.4))
-    for x, y in [
-        (155, 35),
-        (247, 67),
-        (292, 35),
-        (351, 46),
-        (393, 76),
-        (479, 27),
-        (511, 51),
-        (637, 23),
-        (695, 62),
-    ]:
-        p.light(x, y, 9, 9, "9ad5ff", 0.59)
-        p.line("b7e1ff", x - 1, y, x + 1, y)
-        p.line("9abeea", x, y - 2, x, y + 2)
-        p.dot(x, y, "ffedcf")
-    cloud(
-        p,
-        r,
-        [
-            (195, 91),
-            (237, 83),
-            (266, 85),
-            (288, 74),
-            (295, 73),
-            (302, 66),
-            (316, 73),
-            (327, 71),
-            (337, 79),
-            (346, 81),
-            (356, 80),
-            (391, 89),
-            (418, 91),
-        ],
-        "393668",
-        "6f548e",
-        "ef91b4",
-    )
-    cloud(
-        p,
-        r,
-        [
-            (487, 91),
-            (518, 83),
-            (539, 77),
-            (548, 70),
-            (562, 78),
-            (574, 66),
-            (593, 53),
-            (603, 55),
-            (612, 48),
-            (623, 48),
-            (630, 52),
-            (643, 50),
-            (654, 63),
-            (671, 53),
-            (695, 70),
-            (703, 83),
-            (741, 91),
-        ],
-        "252452",
-        "493675",
-        "a573aa",
-    )
-    for _ in range(210):
-        x, y = r.randrange(190, 700), r.randrange(86, 151)
-        color = mix(p.image.getpixel((x, y)), r.choice(["feb4ca", "ef84ad", "39396d"]), r.uniform(0.05, 0.65))
-        p.box(x, y, r.randrange(3, 43), 1, color)
-    cloud(
-        p,
-        r,
-        [
-            (223, 125),
-            (284, 96),
-            (305, 98),
-            (316, 102),
-            (353, 110),
-            (360, 106),
-            (372, 112),
-            (387, 101),
-            (395, 101),
-            (401, 106),
-            (408, 105),
-            (422, 118),
-            (453, 124),
-            (465, 125),
-        ],
-        "59417e",
-        "ad6095",
-        "ffb8be",
-    )
-    cloud(
-        p,
-        r,
-        [
-            (488, 119),
-            (551, 106),
-            (569, 105),
-            (577, 101),
-            (595, 102),
-            (611, 89),
-            (626, 93),
-            (637, 83),
-            (648, 82),
-            (662, 87),
-            (683, 66),
-            (719, 60),
-            (751, 104),
-            (793, 119),
-        ],
-        "462f62",
-        "7d5087",
-        "fc94a0",
-    )
-    p.light(447, 63, 57, 57, "a9dcff", 0.61)
-    p.oval(447, 63, 21, 21, "addbf8")
-    p.oval(447, 63, 20, 20, "eafaff")
-    p.oval(450, 61, 18, 18, "fffce5")
-    for x, y, w, h in [
-        (432, 62, 3, 4),
-        (435, 67, 3, 4),
-        (440, 72, 4, 5),
-        (447, 76, 3, 4),
-        (455, 69, 3, 2),
-        (456, 49, 2, 1),
-        (458, 55, 1, 1),
-        (440, 50, 2, 2),
-        (432, 57, 1, 1),
-        (452, 62, 1, 1),
-        (450, 74, 2, 1),
-        (440, 65, 1, 2),
-        (446, 56, 1, 1),
-    ]:
-        p.oval(x, y, w, h, r.choice(["cdecf9", "d3f1fb", "e5f6f4"]))
-    for x, y, w in [
-        (412, 69, 21),
-        (407, 71, 36),
-        (426, 72, 12),
-        (417, 73, 6),
-        (434, 80, 15),
-        (398, 74, 5),
-        (458, 56, 23),
-        (469, 55, 7),
-        (466, 57, 29),
-        (451, 58, 5),
-        (462, 59, 12),
-    ]:
-        p.box(x, y, w, 1, "a2cff0")
-    p.light(447, 63, 46, 46, "fffff0", 0.34)
+class Cutout(Painting):
+    """Light on empty pixels keeps its own alpha, so any sky can pass behind it."""
+
+    def light(self, x, y, rx, ry, color, power=1):
+        pixels = self.image.load()
+        for j in range(max(y - ry, 0), min(y + ry, self.image.height)):
+            for i in range(max(x - rx, 0), min(x + rx, self.image.width)):
+                d = hypot((i - x) / rx, (j - y) / ry)
+                if d < 1:
+                    pixels[i, j] = glaze(pixels[i, j], color, power * (1 - d) ** 2)
 
 
 def tower(p, r, x, y, w, depth, style=0):
@@ -248,7 +68,10 @@ def tower(p, r, x, y, w, depth, style=0):
             p.box(x + r.randrange(w - 3), y - 2, 3, 2, face)
 
 
-def city(p, r):
+def city():
+    p = Cutout()
+    r = Random(2400)
+    r.getrandbits(32 * 12523)  # the draws of the first, flat sky; every window depends on them
     for depth in range(3):
         x = 0
         while x < W:
@@ -341,6 +164,8 @@ def city(p, r):
     p.box(0, 214, W, 1, "44304d")
     for x in range(0, W, 18):
         p.line("3b324c", x, 216, x - 3, 223, width=4)
+    wires(p)
+    return p
 
 
 def monas(p):
@@ -392,12 +217,3 @@ def wires(p):
     for x in [323, 367, 414, 467, 535, 585, 620]:
         t = (x - 279) / 370
         p.box(x, round(100 + 2 * t + 40 * t * (1 - t)), 1, round(12 - 28 * t * (1 - t)), "352646")
-
-
-def background():
-    p = Painting()
-    r = Random(2400)
-    sky(p, r)
-    city(p, r)
-    wires(p)
-    return p

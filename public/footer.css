@@ -1,4 +1,5 @@
 #footer {
+  --pan: 52%;
   position: relative;
   overflow: clip;
   background: var(--bg);
@@ -9,8 +10,16 @@
   position: relative;
   aspect-ratio: 864 / 336;
   width: max(100%, min(292vw, 1220px));
-  left: 52%;
-  transform: translateX(-52%);
+  left: var(--pan);
+  transform: translateX(calc(-1 * var(--pan)));
+}
+
+:root[data-motion="on"] :is(.station-scene, .station-targets) {
+  transition: left .7s, transform .7s;
+}
+
+.station {
+  position: relative;
 }
 
 .station-scene img,
@@ -36,7 +45,21 @@
   border-radius: 8px;
 }
 
-.station-cat span {
+.station-kopi {
+  position: absolute;
+  left: calc(660 / 864 * 100%);
+  top: calc(80 / 336 * 100%);
+  width: calc(178 / 864 * 100%);
+  height: calc(150 / 336 * 100%);
+  border-radius: 8px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.station-kopi:active {
+  opacity: 1;
+}
+
+.station-kopi span {
   position: absolute;
   left: 50%;
   bottom: calc(100% + 6px);
@@ -54,7 +77,7 @@
   pointer-events: none;
 }
 
-.station-cat span::after {
+.station-kopi span::after {
   content: "";
   position: absolute;
   top: 100%;
@@ -63,22 +86,44 @@
   border-top-color: var(--bg);
 }
 
-.station-cat:focus-visible {
+:is(.station-cat, .station-kopi, .station-sign):focus-visible {
   box-shadow: 0 0 0 4px var(--bg);
 }
 
-.station-cat:focus-visible span {
+.station-kopi.serving span {
   opacity: 1;
 }
 
-.station-cat:active span {
-  opacity: 1;
-  background: #48304a;
+.station-sign {
+  position: absolute;
+  top: 30%;
+  right: 0;
+  display: none;
+  min-width: 84px;
+  min-height: 44px;
+  padding: 4px 12px;
+  color: #fff4d6;
+  background: linear-gradient(#385b91, #182953 88%, #d55454 88%);
+  border: 2px solid #82cadf;
+  border-right: 0;
+  font: 500 .9375rem/1.4 var(--mono);
+  white-space: nowrap;
 }
 
-@media (hover: hover) {
-  .station-cat:hover span {
-    opacity: 1;
+@media (width < 1100px) {
+  .station-sign {
+    display: block;
+  }
+
+  #footer.at-kopi {
+    --pan: 100%;
+  }
+
+  .at-kopi .station-sign {
+    right: auto;
+    left: 0;
+    border: 2px solid #82cadf;
+    border-left: 0;
   }
 }
 

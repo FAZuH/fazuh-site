@@ -1,5 +1,6 @@
 const music = document.querySelector("#music");
 let player;
+let enabled = true;
 
 // Each bar pairs a bass and four keys with a melody in swung eighths. 0 is a rest.
 const AbMaj9 = [44, 51, 55, 58, 60];
@@ -33,6 +34,8 @@ const cues = {
   select: [[0, 70, 70, .1], [.065, 75, 75, .2]],
   packet: [[0, 79, 82, .08], [.085, 75, 70, .13]],
   train: [[0, 57, 58, .9], [.04, 64, 65, .95], [.4, 58, 57, .7]],
+  pour: [[0, 58, 62, .16], [.13, 61, 65, .16], [.26, 64, 68, .16], [.39, 67, 72, .3]],
+  served: [[0, 79, 79, .3], [.1, 84, 84, .6]],
   stars: [[0, 75, 75, .7], [.09, 79, 79, .7], [.18, 82, 82, .7], [.28, 89, 89, .9]],
 };
 
@@ -106,7 +109,8 @@ function soundtrack(ctx, output) {
   let lastCue = -1;
   return name => {
     const now = ctx.currentTime;
-    if (ctx.state !== "running" || now - lastCue < .07 || !Object.hasOwn(cues, name)) return;
+    const waiting = ctx.state !== "running" && now > 0;
+    if (waiting || now - lastCue < .07 || !Object.hasOwn(cues, name)) return;
     lastCue = now;
     for (const [delay, from, to, length] of cues[name]) {
       note(lead, from, now + delay, length, .055, to);
@@ -118,8 +122,6 @@ function stop(fade = false) {
   if (!player) return;
   const { ctx, output } = player;
   player = null;
-  music.setAttribute("aria-pressed", "false");
-  music.title = "Play music";
   let timer;
   function close() {
     clearTimeout(timer);
@@ -143,22 +145,59 @@ async function syncVisibility() {
   }
 }
 
+function start() {
+  try {
+    player = { ctx: new AudioContext() };
+    player.output = player.ctx.createGain();
+    player.output.connect(player.ctx.destination);
+    player.cue = soundtrack(player.ctx, player.output);
+    syncVisibility();
+  } catch {
+    stop();
+    setSound(false);
+  }
+}
+
+function setSound(on) {
+  enabled = on;
+  music.setAttribute("aria-pressed", String(on));
+  music.title = on ? "Mute" : "Unmute";
+}
+
+function remember(on) {
+  try {
+    localStorage.setItem("sound", on ? "on" : "off");
+  } catch {}
+}
+
+function muted() {
+  try {
+    return localStorage.getItem("sound") === "off";
+  } catch {
+    return false;
+  }
+}
+
+// Browsers keep audio silent until the first click, key or tap.
+function wake(event) {
+  if (!enabled || player?.ctx.state === "running") return;
+  if (event.key === "Escape" || event.ctrlKey || event.metaKey || event.altKey) return;
+  if (event.target.closest?.("#music, a[href^='https:']")) return;
+  if (player) syncVisibility();
+  else start();
+}
+
 if (window.AudioContext) {
+  setSound(!muted());
   music.hidden = false;
   music.addEventListener("click", () => {
-    if (player) return stop(true);
-    try {
-      player = { ctx: new AudioContext() };
-      player.output = player.ctx.createGain();
-      player.output.connect(player.ctx.destination);
-      player.cue = soundtrack(player.ctx, player.output);
-      music.setAttribute("aria-pressed", "true");
-      music.title = "Stop music";
-      syncVisibility();
-    } catch {
-      stop();
-    }
+    setSound(!enabled);
+    remember(enabled);
+    if (enabled) start();
+    else stop(true);
   });
+  document.addEventListener("click", wake, true);
+  document.addEventListener("keydown", wake, true);
   document.addEventListener("sound-fx", event => {
     if (!document.hidden) player?.cue(event.detail);
   });

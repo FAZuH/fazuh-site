@@ -326,6 +326,19 @@ symbols = [
         "     #     ",
         "     #     ",
     ],
+    [
+        "  #     #  ",
+        "   #   #   ",
+        "   #####   ",
+        "#  #####  #",
+        " #       # ",
+        "  ### ###  ",
+        "##### #####",
+        "  ### ###  ",
+        " #### #### ",
+        "#  ## ##  #",
+        "    # #    ",
+    ],
 ]
 
 
@@ -337,7 +350,7 @@ def glyph(i, x, y, tint):
 
 
 def save_symbols():
-    mask = Image.new("L", (11, 55))
+    mask = Image.new("L", (11, 11 * len(symbols)))
     for i, shape in enumerate(symbols):
         for y, row in enumerate(shape):
             for x, c in enumerate(row):
@@ -345,7 +358,7 @@ def save_symbols():
                     mask.putpixel((x, y + 11 * i), 255)
     image = Image.new("RGBA", mask.size, "white")
     image.putalpha(mask)
-    image.resize((22, 110), Image.Resampling.NEAREST).save(out / "symbols.png")
+    image.resize((22, 22 * len(symbols)), Image.Resampling.NEAREST).save(out / "symbols.png")
 
 
 def face(x, y, width, height, slope, paint):
@@ -430,6 +443,18 @@ def patch_bay(y, count):
     vents(16 + count * 8, y + 2, 27 - count * 8 // 3, 4)
 
 
+def badge(i, x, y, c, tint):
+    box(x - 18, y - 8, x + 10, y + 8, "111327")
+    box(x - 9, y - 7, x + 8, y + 7, tint)
+    glyph(i, x - 5, y - 5, c)
+    box(x - 17, y - 2, x - 13, y + 2, "71627a")
+    box(x - 16, y - 1, x - 14, y + 1, "232031")
+    box(x - 16, y + 10, x + 9, y + 14, "141629")
+    for led in (x - 14, x - 10, x - 6):
+        box(led, y + 11, led + 1, y + 12, c)
+    box(x - 1, y + 11, x + 7, y + 12, "5e526a")
+
+
 def rack_front():
     ramp(0, 0, 111, 189, "96515c", "4b3451", "27253d", "44305a", "1a182c")
     box(7, 4, 104, 185, "090c1b")
@@ -459,15 +484,7 @@ def rack_front():
         ramp(9, y - 14, 101, y + 19, "493e5d", "23223a", "343350")
         path("857185", (9, y - 14), (100, y - 14))
         path("cd7871", (10, y - 14), (33, y - 14))
-        box(10, y - 8, 38, y + 8, "111327")
-        box(19, y - 7, 36, y + 7, "183142" if i != 3 else "462438")
-        glyph(i, 23, y - 5, c)
-        box(11, y - 2, 15, y + 2, "71627a")
-        box(12, y - 1, 14, y + 1, "232031")
-        box(12, y + 10, 37, y + 14, "141629")
-        for x in [14, 18, 22]:
-            box(x, y + 11, x + 1, y + 12, c)
-        box(27, y + 11, 35, y + 12, "5e526a")
+        badge(i, 28, y, c, "183142" if i != 3 else "462438")
         if i:
             box(11, y + 16, 97, y + 17, "151729")
             path("49415a", (13, y + 18), (97, y + 18))
@@ -522,6 +539,66 @@ def rack_front():
     poly("ffa6710c", (2, 0), (47, 0), (11, 84), (2, 99))
 
 
+beetle = [
+    "  # # #   ",
+    " #######  ",
+    "####.####o",
+    " #######  ",
+    "  # # #   ",
+]
+
+
+def hunter_front():
+    ramp(0, 0, 63, 27, "5a4a6e", "2a2740", "343350")
+    path("857185", (0, 0), (63, 0))
+    path("cd7871", (0, 0), (25, 0))
+    badge(5, 20, 11, "c8f77a", "25401f")
+    box(33, 2, 61, 18, "0a0d19")
+    ramp(34, 3, 60, 17, "1a3d22", "0f2618")
+    for x in range(38, 60, 6):
+        path("24502c", (x, 3), (x, 17))
+    for y in (6, 10, 14):
+        path("24502c", (34, y), (60, y))
+    for j, row in enumerate(beetle):
+        for i, value in enumerate(row):
+            if value != " ":
+                tint = {"#": "b6f06a", ".": "3f7a2f", "o": "f4ffd0"}[value]
+                box(42 + i, 8 + j, 42 + i, 8 + j, tint)
+    for x, d in [(39, 1), (54, -1)]:
+        for y, e in [(5, 1), (15, -1)]:
+            path("ff9d57", (x + 3 * d, y), (x, y), (x, y + 2 * e))
+    for x in range(34, 62, 3):
+        box(x, 20, x, 20, rng.choice(["c8f77a", "2c4a2c", "ff9662"]))
+    for x in range(34, 62):
+        for y in range(22, 26):
+            box(x, y, x, y, "ffb347" if (x + y) % 6 < 3 else "1b1125")
+    path("ffad64", (0, 0), (0, 25))
+    path("120f21", (0, 27), (63, 27))
+
+
+def hunter_side():
+    ramp(0, 0, 17, 27, "a04f62", "5e3552", "2f2140")
+    for y in range(8, 20, 3):
+        path("321d34", (4, y), (13, y))
+        path("b4606480", (4, y + 1), (13, y + 1))
+
+
+def hunter():
+    for c, dy, w in [("101121", 1, 3), ("964b60", 0, 1)]:
+        cable(c, (176, 36 + dy), (164, 36 + dy), (182, 50 + dy), (160, 49 + dy), w)
+    poly("120c1dd0", (169, 43), (191, 55), (257, 44), (257, 38), (191, 50))
+    for x, y in [(174, 42), (193, 51), (248, 42)]:
+        box(x, y, x + 3, y + 2, "0c0a17")
+    poly("60445e", (173, 14), (191, 24), (254, 13), (236, 3))
+    for x in range(204, 236, 5):
+        path("39273f", (x - 8, 17 - (x - 204) // 6), (x, 21 - (x - 204) // 6))
+    face(173, 14, 18, 28, 1.8, hunter_side)
+    face(191, 24, 64, 28, -6, hunter_front)
+    path("ed805e", (173, 14), (191, 24), (254, 13))
+    glow(211, 32, 20, 17, "1f3d08")
+    glow(238, 25, 26, 20, "14300a")
+
+
 def rack():
     for x, y in [(122, 217), (155, 245), (248, 227)]:
         box(x, y, x + 10, y + 9, "0b0c1d")
@@ -550,19 +627,7 @@ def rack():
     glow(139, 64, 51, 71, "562009")
     for x, y in [(111, -2), (129, 0), (140, -2)]:
         cable("170e24", (x, y), (136, 37), (201, -2), (213, 34), 3)
-    for x, y in [(203, 4), (244, 0)]:
-        box(x - 1, y, x + 1, y + 30, "130f1f")
-        box(x - 1, y + 3, x - 1, y + 23, "d06457")
-    poly("0c0e20", (191, 31), (236, 23), (253, 31), (253, 43), (207, 51), (191, 43))
-    poly("60445e", (192, 31), (236, 24), (251, 31), (206, 40))
-    path("ed805e", (193, 32), (206, 39), (249, 31))
-    for x in range(212, 250, 4):
-        y = 45 - (x - 210) // 6
-        box(x, y - 3, x + 1, y + 2, "262944")
-        box(x, y, x + 1, y + 1, rng.choice(["68fcd6", "004a4d", "ff9662"]))
-    for x in [196, 200, 204]:
-        cable("101121", (x, 37), (176, 34), (200, 54), (164, 48), 3)
-        cable("964b60", (x, 36), (176, 33), (200, 53), (164, 47))
+    hunter()
 
 
 def singapore():
@@ -689,16 +754,16 @@ def switch():
     for y, c in [(119, "1e1b33"), (123, "793f4e"), (125, "b44f4a")]:
         cable("100f24", (113, y - 7), (115, 150), (146, 119), (116, 176), 4)
         cable(c, (113, y - 7), (115, 150), (146, 119), (116, 176), 2)
-    poly("120e20", (98, 172), (125, 166), (141, 172), (141, 192), (108, 200), (97, 195))
-    poly("6f4c60", (99, 172), (124, 167), (139, 172), (109, 179))
-    poly("25213d", (109, 179), (139, 173), (139, 190), (109, 197))
-    path("cf7661", (99, 172), (109, 179), (139, 172))
-    for x in range(112, 137, 5):
+    poly("120e20", (98, 172), (130, 165), (146, 171), (146, 191), (108, 200), (97, 195))
+    poly("6f4c60", (99, 172), (129, 166), (144, 171), (109, 179))
+    poly("25213d", (109, 179), (144, 172), (144, 189), (109, 197))
+    path("cf7661", (99, 172), (109, 179), (144, 171))
+    for x in range(112, 142, 5):
         y = 184 - (x - 112) // 5
         box(x, y, x + 3, y + 5, "090e20")
         box(x, y + 2, x + 3, y + 4, "5e587c")
         box(x, y - 3, x + 1, y - 2, rng.choice(["77ffd5", "ff9353"]))
-    for x in range(112, 140, 4):
+    for x in range(112, 144, 4):
         y = 193 - (x - 112) // 5
         box(x, y, x + 1, y + 1, "0e1322")
 
@@ -769,7 +834,7 @@ def plants():
     vine(5, -2, 14, 1)
     vine(20, 1, 9, -1)
     vine(272, -6, 22, 1)
-    vine(251, 0, 5, 0)
+    vine(263, 0, 5, 0)
     for x, y in [(67, 53), (72, 52), (77, 51)]:
         cable("1e1225", (x, 50), (x - 3, 76), (x + 5, 91), (x, 108))
 

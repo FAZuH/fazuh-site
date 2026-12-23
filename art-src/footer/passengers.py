@@ -351,12 +351,6 @@ def traveler(p):
 
 def cat_body(lean, pitch, raining):
     p = Painting(64, 68)
-    p.line("311630", 40, 61, 46, 61, 49, 57, 51, 51, 55, 48, 58, 48, 59, 50, width=7)
-    p.line("af493f", 40, 61, 46, 61, 49, 57, 51, 51, 55, 48, 58, 48, 59, 50, width=5)
-    p.line("ff9f42", 40, 60, 45, 60, 49, 56, 50, 51, 55, 47, 58, 47, width=2)
-    p.line("723343", 46, 58, 49, 60, width=2)
-    p.line("79303b", 50, 51, 53, 53, width=2)
-    p.line("ffe896", 56, 47, 58, 48, 59, 50, width=4)
     neck = 49 + 3 * pitch
     p.shape(
         "39192e",

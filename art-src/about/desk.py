@@ -1,13 +1,37 @@
 from math import sin
+from pathlib import Path
 from random import Random
 
-from PIL import Image
-from pixels import Pixels, mix
+from PIL import Image, ImageChops
+from pixels import OUTPUT, Pixels, mix
 
-SIZE = (240, 184)
+PHOTO = Path(__file__).resolve().parents[2] / "assets" / "profile.jpg"
+SIZE = (240, 216)
+PRINT = (150, 182)
 INK = "211933"
 GOLD = "ffcf77"
 SUN = "fff1ad"
+LEAF = (9, 3, 43, 30, 11, "254c56", "48926c")
+PAW = [
+    ".....###...###.....",
+    ".....####.####.....",
+    "....#####.#####....",
+    ".##..####.####..##.",
+    "####.####.####.####",
+    "####..##...##..####",
+    "####....###....####",
+    ".##...#######...##.",
+    ".....#########.....",
+    "....###########....",
+    "...#############...",
+    "...#############...",
+    "...#############...",
+    "....####...####....",
+]
+
+
+def sunbeam(x, y):
+    return max(0, min(1, (29 - abs((x - y * 0.74 + 11) % 86 - 31)) / 4))
 
 
 def timber(a, rng):
@@ -16,10 +40,8 @@ def timber(a, rng):
             plank = (y + x // 12) % 41
             grain = sin((y + x / 12) * 3 + sin(x / 15) + sin(y / 8))
             grain += sin((y + x / 12) * 0.9 + sin(x / 13)) + rng.random()
-            ray = (x - y * 0.74 + 11) % 86
-            light = max(0, (29 - abs(ray - 31)) / 4)
-            sun = max(0.04, 1.15 - (x + y) / 344)
-            value = int(2.5 + grain * 0.7 + 6 * sun + min(1, light) * sun * 8)
+            sun = max(0.04, 1.15 - (x + y) / 370)
+            value = int(2.5 + grain * 0.7 + 6 * sun + sunbeam(x, y) * sun * 8)
             if plank in (0, 40):
                 value = 1 if plank == 0 else value // 2
             elif plank == 1:
@@ -29,7 +51,7 @@ def timber(a, rng):
                 color = mix("a44148", "ffb05b", (value - 10) / 9)
             a.dot(color, x, y)
     for _ in range(260):
-        x, y = rng.randrange(240), rng.randrange(184)
+        x, y = rng.randrange(SIZE[0]), rng.randrange(SIZE[1])
         width = rng.randrange(3, 36)
         color = a.image.getpixel((x, y))
         streak = mix(color, rng.choice((INK, "431b38", GOLD)), rng.uniform(0.08, 0.32))
@@ -47,38 +69,39 @@ def shadow(a, shape, offset, opacity):
 
 
 def snapshot(a, rng):
-    print_ = Pixels((126, 121), "ffdda1")
-    print_.line("fff1b0", 0, 120, 0, 0, 125, 0)
-    print_.line("8b4a55", 1, 120, 125, 120, 125, 1)
-    for y in range(88):
-        sky = mix("373267", "fe7961", y / 42)
-        if y > 42:
-            sky = mix("fe7961", "ffd773", (y - 42) / 14)
-        print_.line(sky, 6, y + 6, 119, y + 6)
-    print_.oval("fff4be", 19, 41, 16, 16)
-    for _ in range(36):
-        x, y = rng.randrange(6, 60), rng.randrange(10, 53)
-        print_.line("ffaf7c" if y > 29 else "ffdeae", x, y, x + (y // 12), y)
-    for i, color in enumerate(["ce6268", "783967", "462551", "211a37"]):
-        x = 6
-        while x < 112:
-            w = rng.randint(3, 8)
-            h = rng.randint(41, 59) + i * 10
-            print_.polygon(color, x, h, x + w, h, x + w, 93, x, 93)
-            print_.line("ff9c69" if i < 2 else "bb576a", x + w, h, x + w, h + 8)
-            for j in range(h + 2, min(h + 15, 93), 3):
+    print_ = Pixels(PRINT, "f8cd93")
+    print_.line("ffe6ab", 0, 181, 0, 0, 149, 0)
+    print_.line("8b4a55", 1, 181, 149, 181, 149, 1)
+    for y in range(134):
+        sky = mix("373267", "f0705c", y / 72)
+        if y > 72:
+            sky = mix("f0705c", "ffc46c", (y - 72) / 18)
+        print_.line(sky, 8, y + 10, 141, y + 10)
+    print_.oval("ffeab0", 28, 76, 22, 22)
+    for _ in range(46):
+        x, y = rng.randrange(8, 74), rng.randrange(18, 90)
+        print_.line("f79c74" if y > 50 else "d9a59b", x, y, min(141, x + y // 12), y)
+    for i, color in enumerate(["b9565f", "6c335f", "40244c", "1f1a35"]):
+        x = 8
+        while x < 142:
+            w = min(rng.randint(3, 8), 141 - x)
+            h = rng.randint(78, 98) + i * 10
+            print_.polygon(color, x, h, x + w, h, x + w, 143, x, 143)
+            print_.line("ec8a62" if i < 2 else "a34d62", x + w, h, x + w, h + 8)
+            for j in range(h + 2, min(h + 15, 143), 3):
                 if rng.random() > 0.45:
                     print_.dot(GOLD, x + 1, j)
             x += w + 1
-    print_.line(INK, 12, 93, 12, 23, width=2)
-    print_.line(INK, 7, 25, 17, 25)
-    print_.line(INK, 6, 21, 12, 25, 28, 34, 37, 37, 50, 38, 70, 32)
-    print_.line(INK, 6, 26, 12, 27, 28, 38, 40, 43, 57, 46)
-    print_.line(INK, 6, 65, 23, 74, 46, 76)
-    image = print_.image.convert("RGBA").rotate(-12, expand=True)
+    print_.line(INK, 19, 143, 19, 34, width=2)
+    print_.line(INK, 13, 37, 26, 37)
+    print_.line(INK, 8, 31, 19, 36, 38, 46, 50, 49, 66, 50, 90, 43)
+    print_.line(INK, 8, 39, 19, 40, 38, 52, 52, 57, 72, 60)
+    print_.line(INK, 8, 92, 33, 102, 60, 105)
+    image = print_.image.convert("RGBA").rotate(-13, expand=True)
+    left, top = 62 - image.width // 2, 194 - image.height // 2
     mask = image.getchannel("A")
-    shadow(a, mask, (-6, 75), 0.55)
-    a.image.paste(image, (-10, 69), mask)
+    shadow(a, mask, (left + 4, top + 5), 0.55)
+    a.image.paste(image, (left, top), mask)
 
 
 def coffee(a):
@@ -120,6 +143,19 @@ def coffee(a):
     l("96bca1", 213, 64, 223, 65)
 
 
+def leaf(a, x, y, u, v, w, base, shine):
+    p, l = a.polygon, a.line
+    dx, dy = u - x, v - y
+    norm = (dx * dx + dy * dy) ** 0.5
+    rx, ry = round(dy * w / norm), round(-dx * w / norm)
+    cx, cy = x + dx // 2, y + dy // 2
+    p(INK, x, y, cx + rx, cy + ry - 1, u + 1, v, cx - rx, cy - ry + 2)
+    p(base, x, y, cx + rx, cy + ry, u, v, cx - rx, cy - ry)
+    p(shine, x, y, cx + rx, cy + ry, u, v, cx, cy)
+    p(mix(shine, GOLD, 0.36), cx + rx, cy + ry, u, v, cx + rx // 2, cy + ry // 2)
+    l(mix(shine, GOLD, 0.6), cx, cy, u, v)
+
+
 def foliage(a):
     p, l, o = a.polygon, a.line, a.oval
     p("53233a", 0, 0, 43, 0, 69, 22, 50, 21, 58, 29, 24, 58, 12, 42, 3, 70, 0, 65)
@@ -127,27 +163,19 @@ def foliage(a):
     o("b8503e", -20, -24, 55, 52)
     o("ff9554", -20, -23, 55, 48)
     o("5f2638", -17, -22, 50, 44)
-    for x, y, u, v, w, base, shine in [
+    for blade in [
         (0, 6, 1, 60, 11, "1c3044", "336263"),
         (4, 8, 22, 47, 9, "17404d", "448069"),
         (18, 0, 66, 17, 10, "254d54", "78944f"),
         (14, 1, 62, -4, 8, "2d6560", "c6b650"),
-        (9, 3, 43, 30, 11, "254c56", "48926c"),
+        LEAF,
         (8, 0, 12, 35, 8, "205356", "73ab63"),
         (4, 0, -5, 31, 7, "25665d", "81b15b"),
         (10, 3, 34, -8, 9, "316e5c", "b2bf58"),
         (6, 0, 35, 16, 6, "418663", "bed05e"),
     ]:
-        dx, dy = u - x, v - y
-        norm = (dx * dx + dy * dy) ** 0.5
-        rx, ry = round(dy * w / norm), round(-dx * w / norm)
-        cx, cy = x + dx // 2, y + dy // 2
-        p(INK, x, y, cx + rx, cy + ry - 1, u + 1, v, cx - rx, cy - ry + 2)
-        p(base, x, y, cx + rx, cy + ry, u, v, cx - rx, cy - ry)
-        p(shine, x, y, cx + rx, cy + ry, u, v, cx, cy)
-        p(mix(shine, GOLD, 0.36), cx + rx, cy + ry, u, v, cx + rx // 2, cy + ry // 2)
-        l(mix(shine, GOLD, 0.6), cx, cy, u, v)
-    for x, y in [(3, 15), (28, 6), (48, 13), (15, 49), (28, 58), (217, 93), (164, 171)]:
+        leaf(a, *blade)
+    for x, y in [(3, 15), (28, 6), (48, 13), (15, 49), (28, 58), (218, 95), (171, 206)]:
         o("8a3341", x, y + 2, 6, 4)
         p("ff7863", x - 1, y, x + 2, y - 2, x + 6, y, x + 4, y + 3, x, y + 2)
         l("ffd9a1", x, y, x + 2, y - 1, x + 4, y)
@@ -155,19 +183,19 @@ def foliage(a):
 
 def pencil(a):
     p, l = a.polygon, a.line
-    p("261833", 201, 184, 228, 111, 237, 103, 239, 107, 214, 184)
-    p(INK, 198, 179, 222, 106, 232, 95, 232, 109, 209, 182, 206, 183, 200, 181)
-    p(GOLD, 199, 178, 223, 106, 231, 97, 231, 109, 208, 180)
-    p("231932", 228, 101, 231, 96, 231, 103)
-    p("b0483b", 204, 167, 227, 108, 229, 110, 231, 109, 211, 171)
-    p("fe8239", 204, 166, 225, 107, 227, 110, 208, 167)
-    l("ffdd6c", 224, 108, 204, 166)
-    l("fff4b0", 223, 107, 227, 102)
-    p("8e5866", 202, 167, 211, 170, 209, 175, 201, 172)
-    p("faf0a4", 203, 166, 208, 169, 206, 174, 201, 172)
-    l("a8695b", 202, 169, 210, 172)
-    p("d45257", 201, 173, 209, 176, 207, 181, 199, 178)
-    p("ff9881", 201, 173, 205, 175, 204, 179, 199, 178)
+    p("2a1a35", 222, 212, 231, 123, 232, 108, 237, 122, 229, 212)
+    p(INK, 209, 207, 220, 119, 227, 103, 232, 120, 222, 208, 219, 212, 212, 212)
+    p("ffd98a", 221, 119, 227, 106, 228, 120)
+    p("dba067", 226, 120, 227, 106, 231, 120)
+    p("231932", 226, 109, 227, 104, 228, 109)
+    p("ffd865", 210, 197, 221, 119, 224, 120, 213, 198)
+    p("fe8239", 213, 198, 223, 120, 228, 121, 218, 198)
+    p("b0483b", 218, 198, 228, 121, 231, 120, 221, 198)
+    p("faf0a4", 211, 198, 216, 198, 215, 205, 210, 205)
+    p("8e5866", 217, 199, 221, 199, 220, 205, 216, 205)
+    l("a8695b", 211, 201, 220, 202)
+    p("ff9881", 210, 206, 215, 206, 215, 211, 212, 211, 210, 210)
+    p("d45257", 216, 206, 220, 206, 220, 209, 218, 211, 216, 211)
 
 
 def desk():
@@ -175,37 +203,57 @@ def desk():
     a = Pixels(SIZE, INK)
     timber(a, rng)
     snapshot(a, rng)
+    mask = Image.new("L", PRINT, 255).rotate(6, expand=True)
+    for dx, dy, density in [(6, 9, 0.3), (4, 6, 0.51), (1, 3, 0.73), (0, 1, 0.9)]:
+        shadow(a, mask, ((SIZE[0] - mask.width) // 2 + dx, (SIZE[1] - mask.height) // 2 + dy), density)
     pencil(a)
     coffee(a)
     foliage(a)
-    mask = Image.new("L", (164, 146), 255).rotate(6, expand=True)
-    for dx, dy, density in [(6, 9, 0.3), (4, 6, 0.51), (1, 3, 0.73), (0, 1, 0.9)]:
-        shadow(a, mask, (117 - mask.width // 2 + dx, 92 - mask.height // 2 + dy), density)
     a.save("desk")
 
 
 def instant():
     rng = Random(9)
-    a = Pixels((164, 146), "ffe9b8")
-    for y in range(146):
-        for x in range(164):
-            sun = round(((x + y) / 370 + rng.uniform(-0.02, 0.02)) * 24) / 24
-            a.dot(mix("fff7ce", "ffc591", sun), x, y)
-    for _ in range(100):
-        x, y = rng.randrange(164), rng.randrange(146)
-        a.dot(rng.choice(["ffe7a8", "efb883", "fff6c9"]), x, y)
-    a.line("ffffdb", 0, 143, 0, 0, 162, 0)
-    a.line("ffffd2", 7, 116, 156, 116, 156, 7)
-    a.line("b17168", 7, 115, 7, 7, 155, 7)
-    a.line("db946c", 1, 144, 162, 144, 162, 1)
-    a.line("a55a53", 0, 145, 163, 145, 163, 0)
-    stamp = "c36353"
-    a.polygon(stamp, 139, 132, 143, 128, 146, 128, 150, 134, 150, 137, 147, 137, 144, 135, 140, 136, 138, 135)
-    for x, y in [(135, 126), (140, 122), (146, 122), (150, 127)]:
-        a.oval(stamp, x, y, 4, 5)
+    w, h = PRINT
+    a = Pixels(PRINT, "fff0cf")
+    for y in range(h):
+        for x in range(w):
+            u, v = x - w / 2, y - h / 2
+            shade = 1 - sunbeam(SIZE[0] / 2 + u + v / 9.5, SIZE[1] / 2 + v - u / 9.5)
+            sun = (x + y) / 420 + shade * 0.24 + rng.uniform(-0.02, 0.02)
+            a.dot(mix("fffceb", "f8cb9d", round(sun * 24) / 24), x, y)
+    a.line("fffff4", 0, h - 3, 0, 0, w - 2, 0)
+    a.polygon("18202c", 8, 10, 141, 10, 141, 143, 8, 143)
+    a.line("ffffe8", 8, 144, 142, 144, 142, 10)
+    a.line("a4676a", 7, 144, 7, 9, 142, 9)
+    a.line("d98f68", 1, h - 2, w - 2, h - 2, w - 2, 1)
+    a.line("a55a53", 0, h - 1, w - 1, h - 1, w - 1, 0)
+    for y, row in enumerate(PAW):
+        for x, ink in enumerate(row):
+            if ink == "#":
+                a.dot("c9664f", 121 + x, 157 + y)
     a.save("instant")
+
+
+def overhang():
+    a = Pixels(SIZE, "ff00ff")
+    backdrop = a.image.copy()
+    leaf(a, *LEAF)
+    mask = ImageChops.difference(a.image, backdrop).convert("L").point(lambda value: 255 if value else 0)
+    image = Image.new("RGBA", SIZE)
+    image.paste((56, 26, 48, 125), (2, 3), mask)
+    image.paste(a.image, mask=mask)
+    image.paste((0, 0, 0, 0), (0, 0, 34, SIZE[1]))
+    image.save(OUTPUT / "leaf.webp", lossless=True, method=6)
+
+
+def photo():
+    image = Image.open(PHOTO).convert("RGB").resize((640, 640), Image.Resampling.LANCZOS)
+    image.save(OUTPUT / "photo.webp", quality=86, method=6)
 
 
 if __name__ == "__main__":
     desk()
     instant()
+    overhang()
+    photo()
