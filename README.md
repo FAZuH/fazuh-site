@@ -8,8 +8,6 @@
 Run `./dev.sh` with Python 3 installed. Open http://localhost:8080 and refresh
 after edits. To use another port, run `./dev.sh dev 8081`.
 
-For the container preview, run `docker compose up --build` instead.
-
 ## Update the site
 
 - Edit the text and links in `public/index.html`. Add featured projects under

@@ -16,7 +16,6 @@ on:
 permissions:
   contents: write
   pull-requests: write
-  packages: write
 
 jobs:
   release:
@@ -27,46 +26,3 @@ jobs:
       bump: ${{ inputs.bump }}
       release-name: ${{ github.event.repository.name }}
     secrets: inherit
-
-  build-image:
-    name: Build Docker Image
-    needs: [release]
-    if: ${{ needs.release.outputs.tag != '' }}
-    uses: ./.github/workflows/build.yml
-    with:
-      release: true
-
-  push-image:
-    name: Push Docker Image
-    needs: [release, build-image]
-    if: ${{ needs.release.outputs.tag != '' }}
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download Docker Image
-        uses: actions/download-artifact@v4
-        with:
-          name: docker-image
-          path: /tmp
-
-      - name: Load Docker Image
-        run: docker load -i /tmp/docker-image.tar
-
-      - name: Set lowercase repo owner
-        id: repo
-        run: echo "owner=$(echo ${{ github.repository_owner }} | tr '[:upper:]' '[:lower:]')" >> $GITHUB_OUTPUT
-
-      - name: Log In to GitHub Container Registry
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Tag and Push
-        run: |
-          TAG=${{ needs.release.outputs.tag }}
-          IMAGE=ghcr.io/${{ steps.repo.outputs.owner }}/${{ github.event.repository.name }}
-          docker tag site:build $IMAGE:latest
-          docker tag site:build $IMAGE:$TAG
-          docker push $IMAGE:latest
-          docker push $IMAGE:$TAG
