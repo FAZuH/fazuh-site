@@ -38,3 +38,9 @@
 
 * **ui:** add Open Graph and Twitter Card embed via HeadEmbed ([e3ec05b](https://github.com/FAZuH/fazuh-site/commit/e3ec05b0f183d97d8fdc7c3c95352d7c51c8b832))
 
+
+## [0.1.11] (2026-12-23)
+
+### Features
+
+* **ui:** temporary generated-only CI check
