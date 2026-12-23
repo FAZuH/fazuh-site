@@ -26,6 +26,7 @@ export function createView(dialog, sheets, world) {
   let fitted;
   let paused = false;
   let dive = null;
+  let leave;
 
   const lively = () => document.documentElement.dataset.motion === "on";
   const redraw = animate(canvas, draw);
@@ -182,14 +183,13 @@ export function createView(dialog, sheets, world) {
     if (!lively()) return dialog.close();
     dive = { age: 0, length: 380, out: true };
     dialog.classList.add("leaving");
-    const leave = dialog.animate([whole, shrunk()], { duration: 400, easing: "cubic-bezier(.6, 0, .7, .2)", fill: "forwards" });
-    leave.onfinish = () => {
-      dialog.close();
-      leave.cancel();
-    };
+    leave = dialog.animate([whole, shrunk()], { duration: 400, easing: "cubic-bezier(.6, 0, .7, .2)", fill: "forwards" });
+    leave.onfinish = () => dialog.close();
   }
 
   dialog.addEventListener("close", () => {
+    // A second Escape closes the dialog before this animation ends. It must not close the next view.
+    leave?.cancel();
     dialog.classList.remove("leaving");
     dive = null;
     scene = null;

@@ -152,7 +152,10 @@ export function createKeyboard(scene, [atlas, foreleg], { ctx, block, spark, gli
     if (script.length) {
       const box = scene.getBoundingClientRect();
       if (box.top > -box.height * .3 && box.bottom < innerHeight + box.height * .3) played += dt;
-      while (script.length && (!moving || played > script[0][0])) type(script.shift()[1]);
+      while (script.length && (!moving || played > script[0][0])) {
+        type(script[0][1]);
+        script.shift();
+      }
     }
     if (time < lifetime && script.length === demo.length) bubbles.forEach(b => { b.at = now - time; });
     terminal(time, now, moving);
@@ -216,8 +219,11 @@ export function createKeyboard(scene, [atlas, foreleg], { ctx, block, spark, gli
   }
 
   function enter() {
-    status.textContent = shell.run(field.value);
+    const reply = shell.run(field.value);
     set("");
+    // The demo types by itself, so it stays silent, also for screen readers.
+    if (script.length) return;
+    status.textContent = reply;
     document.dispatchEvent(new CustomEvent("sound-fx", { detail: "select" }));
   }
 

@@ -2,7 +2,7 @@ import itertools
 from math import cos, hypot, pi, sin, sqrt
 from random import Random
 
-from city import Cutout, city, glaze
+from city import city, glaze
 from paint import NIGHT, Painting, W, mix, rgb
 from PIL import Image, ImageChops
 from station import paving

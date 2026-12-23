@@ -78,6 +78,7 @@ function disc(pen, x, y, r, color) {
 }
 
 export function createLoop(sheets) {
+  const jobs = tickets.map(ticket => ({ ...ticket }));
   let shape, nodes, routes, room, chalk, dots, drawn, ox, oy;
   let extra = [];
   let born = 0;
@@ -254,7 +255,7 @@ export function createLoop(sheets) {
   ];
 
   function visible(now) {
-    return [...tickets, ...extra].map((ticket, i) => {
+    return [...jobs, ...extra].map((ticket, i) => {
       const place = locate(ticket.stops, ticket.born === undefined ? now : last - ticket.born);
       return place && { ticket, place, i };
     }).filter(Boolean);
@@ -314,7 +315,7 @@ export function createLoop(sheets) {
       if (slot === 3) pen.icon("check", x + 30, y - 5, "#a6e36a");
       else pen.rect(x + 20, y - 1, 3, 3, i ? "#d9343f" : gold);
     }
-    for (const ticket of [...tickets, ...extra]) if (!seen.some(item => item.ticket === ticket)) ticket.spot = null;
+    for (const ticket of [...jobs, ...extra]) if (!seen.some(item => item.ticket === ticket)) ticket.spot = null;
   }
 
   function crew(pen, step, age, time, moving, seen) {

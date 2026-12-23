@@ -412,9 +412,8 @@ function enableMachines() {
       redraw();
     });
     button.addEventListener("click", () => {
-      machine.scene ??= create(sheets);
       document.dispatchEvent(new CustomEvent("sound-fx", { detail: "select" }));
-      open(button, machine, machine.scene);
+      open(button, machine, create(sheets));
       if (selected !== stations[i]) send(stations[i]);
     });
     machine.button = button;
