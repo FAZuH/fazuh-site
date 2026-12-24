@@ -1,3 +1,16 @@
+## [1.0.0](https://github.com/FAZuH/fazuh-site/compare/v0.1.10...v1.0.0) (2026-12-23)
+
+
+### Features
+
+* **ui:** bring the city to life and animate the agent workflows ([1dcf072](https://github.com/FAZuH/fazuh-site/commit/1dcf072c41ad8d3d4d3a1f3a72b1b96ee884ffc9))
+
+
+### Bug Fixes
+
+* **ci:** keep Build / Lint and Build check context when skipped ([56a1e1d](https://github.com/FAZuH/fazuh-site/commit/56a1e1d048ddeb55f0b3e721eca0cdfd85985cd3))
+* **ui:** reset agent views on reopen and keep the keyboard demo silent ([667414c](https://github.com/FAZuH/fazuh-site/commit/667414cfe340f05705c8bdfc7ee986b647011be9))
+
 ## [0.1.10](https://github.com/FAZuH/fazuh-site/compare/v0.1.9...v0.1.10) (2026-12-12)
 
 
